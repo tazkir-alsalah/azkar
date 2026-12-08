@@ -60,8 +60,9 @@ background:radial-gradient(500px 400px at 80% 30%,#1c6a52,transparent 70%),linea
 .shotrow{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 10px;scrollbar-width:none}
 .shotrow::-webkit-scrollbar{display:none}
 .shotrow img{flex:0 0 auto;width:46vw;max-width:200px;height:auto;object-fit:contain;border-radius:16px;border:1px solid #f1e3b033;box-shadow:0 10px 24px #00000066;scroll-snap-align:start;background:#0b120e}
-@media (min-width:860px){
-.content .shots{max-width:none;width:min(940px,calc(100vw - 60px));margin:0 auto 34px}
+@media (min-width:1040px){
+.content{--shotw:min(940px,calc(100vw - 80px))}
+.content .shots{max-width:none;width:var(--shotw);margin:0 calc((100% - var(--shotw))/2) 34px}
 .content .shots h2{text-align:center}
 .shotrow{justify-content:center;overflow:visible;scroll-snap-type:none;padding:2px 0 12px}
 .shotrow img{width:auto;height:400px;max-width:none}
