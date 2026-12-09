@@ -14,6 +14,7 @@ Builds so far:
 | 1 | coloured-card RemoteViews guard | `4d2f479b70a379e82be368673692f27ea71f02376c25b21a8923bb416e15b0e6` | PASS, 15 checks |
 | 2 | launch hardening + breadcrumbs | `b69ee1b5b91521bed783e945327b2f0f6c194d7ec2a5885723f9bbb3b4c1c509` | PASS, 16 checks |
 | 3 | one notification id per family | `9e3ae5972e2a875272455b2c89d004ded38a4c1e23808a6730b9def440bb38c6` | PASS, 16 checks |
+| 4 | AZ-015 pre-prayer reminder lost when Sched.all runs late | `25147ff3bfd4fea4ca44f9ce32f43e45f63bba1a871360c8315cf99acc1aa83c` | PASS, 16 checks |
 
 ## Findings
 
@@ -42,6 +43,8 @@ Builds so far:
 | F-21 | `publish.sh` | The `--set-rollback` path was unreachable: the apk argument check ran before it, so `publish.sh --set-rollback 2.1.41` failed with "no such apk: --set-rollback" | running it | fixed (block moved above the argument check) | — | — | me |
 | F-22 | `MainActivity.onCreate` | The launch path did disk cleanup (`Dl.clean`) and alarm scheduling (`Sched.all`) before the page loaded, with no guard around the body: any failure left the splash up | dex read | fixed (guarded shell, work moved to `bgWork` after `onPageFinished`) | 2 | `b69ee1b5…` | me |
 | F-23 | `MainActivity` | No breadcrumb and no non-crash evidence: a hang left nothing behind to read | design gap | fixed (`onCreate start` / `page finished` appended to `crash.txt`, the file the errors card shows) | 2 | `b69ee1b5…` | me |
+
+| AZ-015 | `Sched.all` (per-prayer loop, `.line 33`) | The pre-prayer reminder is only armed when its time is still more than 1s in the future, so any `Sched.all` run after the pre window opens (app open, alarm firing, boot) drops that prayer's reminder entirely - it never exists, with a `preMin`-wide hole per prayer | audit agent, confirmed by reading the smali | fixed - the reminder is now armed from the window start: if its time is ahead it arms at that time, and if the window has already opened it arms at now+1s so it fires at once instead of being lost. Known trade-off: during an open window each `Sched.all` run re-arms, so opening the app twice inside the window can remind twice; a dedupe by `Alm.note` is logged as open | 4 | `25147ff3…` | audit agent + me |
 
 ## Deferred and open, with reasons
 
