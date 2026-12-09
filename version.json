@@ -1,11 +1,11 @@
 {
- "versionCode": 276,
- "versionName": "2.1.46",
+ "versionCode": 277,
+ "versionName": "2.1.47",
  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
  "size": 67752861,
- "sha256": "79b6754ed14dcb2ae409d19a197c9c3632e5375181e2d5d18181fb031b23ebcb",
+ "sha256": "5b55830ca19f7e55e93245f1dced8e7f0fdcfa9160e73b643387d81392325798",
  "whatsnew": [
   "نسختك وآخر نسخة بقوا باينين في كارت الأخطاء"
  ],
- "file": "azkar-2.1.46.apk"
+ "file": "azkar-2.1.47.apk"
 }
