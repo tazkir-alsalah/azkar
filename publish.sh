@@ -23,6 +23,31 @@ if [ "${1:-}" = "--pages-status" ]; then
     *) echo "NOT built for HEAD"; exit 1;;
   esac
 fi
+if [ "${1:-}" = "--set-rollback" ]; then
+  cd "${REPO:-/tmp/pub16}" || exit 3
+  WANT=${2:-}
+  [ -n "$WANT" ] || { echo "usage: publish.sh --set-rollback <version> [apk-to-add]"; exit 2; }
+  if [ ! -f "azkar-$WANT.apk" ]; then
+    SRC=${3:-}
+    [ -n "$SRC" ] && [ -f "$SRC" ] || { echo "STOP: azkar-$WANT.apk is not in the repo and no apk was given to add"; exit 3; }
+    cp -f "$SRC" "azkar-$WANT.apk"
+    git add "azkar-$WANT.apk"
+    echo "added azkar-$WANT.apk ($(sha256sum "azkar-$WANT.apk" | cut -d' ' -f1))"
+  fi
+  printf '%s\n' "$WANT" > rollback.txt
+  git add rollback.txt
+  for f in azkar-*.apk; do
+    case "$f" in "azkar-$WANT.apk"|"azkar.apk") continue;; esac
+    echo "removing $f (only the current build and the rollback stay published)"
+    git rm -q "$f"
+  done
+  git commit -q -m "rollback target -> $WANT"
+  git push -q origin HEAD:main && echo "pushed: rollback is now $WANT"
+  echo "  rollback: $SITE/azkar-$WANT.apk"
+  echo "            sha256 $(sha256sum "azkar-$WANT.apk" | cut -d' ' -f1)"
+  exit 0
+fi
+
 APK=${1:-}
 REC=${2:-}
 [ -n "$APK" ] || { echo "usage: publish.sh <apk> [gate-pass.json]"; exit 2; }
@@ -75,11 +100,18 @@ cp -f "$APK" azkar.apk
 cp -f "$VJSON" version.json
 cp -f "$REC" "gate-pass-$VER.json"
 git add "azkar-$VER.apk" azkar.apk version.json "gate-pass-$VER.json"
-# exactly two published apks: the current build and one rollback
-ROLLBACK=${ROLLBACK:-2.1.38}
+# The rollback target is recorded in rollback.txt and moves only when someone says so.
+# A publish never deletes it, and never deletes itself into a corner: the site keeps the
+# current build, the rollback, and nothing else.
+ROLLBACK=$(cat rollback.txt 2>/dev/null | tr -d ' \n')
+[ -n "$ROLLBACK" ] || { echo "STOP: rollback.txt is missing or empty, refusing to publish without a rollback target"; exit 3; }
+[ "$ROLLBACK" = "$VER" ] && { echo "STOP: rollback.txt already names $VER, which is the build being published"; exit 3; }
+[ -f "azkar-$ROLLBACK.apk" ] || { echo "STOP: rollback apk azkar-$ROLLBACK.apk is not in the repo"; exit 3; }
+echo "rollback target: $ROLLBACK (azkar-$ROLLBACK.apk kept)"
 for f in azkar-*.apk; do
   [ -f "$f" ] || continue
   case "$f" in "azkar-$VER.apk"|"azkar-$ROLLBACK.apk") continue;; esac
+  [ "$f" = "azkar-$ROLLBACK.apk" ] && { echo "STOP: refusing to delete the rollback target $f"; exit 3; }
   echo "removing superseded $f"
   git rm -q "$f"
 done
@@ -146,6 +178,12 @@ if pages_deploy "${PAGES_WAIT_SECONDS:-900}"; then
        exit 5;;
   esac
   echo "PUBLISHED $VER sha256 $SHA"
+  echo "  current : $SITE/azkar.apk"
+  echo "            sha256 $SHA"
+  echo "  versioned: $SITE/azkar-$VER.apk"
+  RSHA=$(sha256sum "azkar-$ROLLBACK.apk" | cut -d' ' -f1)
+  echo "  rollback: $SITE/azkar-$ROLLBACK.apk"
+  echo "            sha256 $RSHA  (rollback.txt)"
   exit 0
 else
   echo "FAIL: the Pages deploy for $C7 did not finish after a normal attempt and a source reset."
