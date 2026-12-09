@@ -1,11 +1,11 @@
 {
-  "versionCode": 271,
-  "versionName": "2.1.41",
+  "versionCode": 272,
+  "versionName": "2.1.42",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
   "size": 67752861,
-  "sha256": "32829f36f7af8b549f36bc235d6e82dd461af1db4eb852d8edefadb8f943abc9",
+  "sha256": "e33c5fb04e8d9d1131af78b2568cc8278ab6561f5c4ad9c69f91cf77f16e739e",
   "whatsnew": [
-    "\u0623\u0632\u0631\u0627\u0631 \u062a\u062c\u0631\u0628\u0629 \u0644\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0641\u064a \u0643\u0627\u0631\u062a \u0627\u0644\u0623\u062e\u0637\u0627\u0621"
+    "\u0646\u0633\u062e\u062a\u0643 \u0648\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0628\u0642\u0648\u0627 \u0628\u0627\u064a\u0646\u064a\u0646 \u0641\u064a \u0643\u0627\u0631\u062a \u0627\u0644\u0623\u062e\u0637\u0627\u0621"
   ],
-  "file": "azkar-2.1.41.apk"
+  "file": "azkar-2.1.42.apk"
 }
