@@ -68,6 +68,10 @@ if [ ! -x "$D2J" ]; then
   fetch https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip "$GATE_TOOLS/dex-tools.zip" && \
   ( cd "$GATE_TOOLS" && unzip -q -o dex-tools.zip && mv -f dex-tools-v2.4 dex-tools 2>/dev/null; chmod +x dex-tools/*.sh 2>/dev/null ) || true
 fi
+# second decompiler: jadx leaves some method bodies as "Method not decompiled" and CFR
+# reads them, so check 10 uses both. Recorded in gate/TOOLING.md.
+CFR="$GATE_TOOLS/cfr.jar"
+fetch https://repo1.maven.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar "$CFR" || true
 APKTOOL="$GATE_TOOLS/apktool.jar"
 [ -f /tmp/tools/apktool.jar ] && [ ! -s "$APKTOOL" ] && APKTOOL=/tmp/tools/apktool.jar
 mkdir -p "$ASMD"
@@ -386,6 +390,26 @@ if [ -x "$JADX" ]; then
   FFFD=$(grep -rl $'\ufffd' "$WORK/jadx" 2>/dev/null | wc -l)
   say "  jadx sources with U+FFFD: $FFFD"
   [ "$FFFD" -gt 0 ] && S10="FAIL $FFFD decompiled files contain U+FFFD"
+  # advisory: jadx leaves "throw new UnsupportedOperationException(\"Method not decompiled\")"
+  # in place of some bodies. Those methods exist in the dex; their Java body is NOT evidence.
+  # Any claim about such a method (dead code, never called, wrong branch) must come from the smali.
+  STUBS=$(grep -rl 'Method not decompiled' "$WORK/jadx" 2>/dev/null | wc -l)
+  say "  advisory: jadx decompile stubs (body absent from the Java tree): $STUBS file(s)"
+  if [ "$STUBS" -gt 0 ]; then
+    grep -rl 'Method not decompiled' "$WORK/jadx" 2>/dev/null | sed "s|$WORK/jadx/||" | head -8 | sed 's/^/    stub: /'
+  fi
+  # second opinion: CFR on the same dex. Where jadx stubs a body CFR usually reads it, so a
+  # class both tools give up on is a real signal, not a decompiler quirk.
+  if [ -s "$CFR" ] && [ -x "$D2J" ]; then
+    cmd "d2j-dex2jar + cfr (second decompiler)"
+    bash "$D2J" -f -o "$WORK/cfr-in.jar" "$APK" >"$WORK/d2j.log" 2>&1 || say "  advisory: dex2jar failed, CFR skipped"
+    if [ -s "$WORK/cfr-in.jar" ]; then
+      java -jar "$CFR" "$WORK/cfr-in.jar" --outputdir "$WORK/cfr" --silent true >"$WORK/cfr.log" 2>&1 || true
+      PART=$(grep -rl 'VerifyError\|Unable to fully structure' "$WORK/cfr" 2>/dev/null | wc -l)
+      say "  advisory: CFR left $PART file(s) it could not fully structure"
+      [ "$PART" -gt 0 ] && grep -rl 'VerifyError\|Unable to fully structure' "$WORK/cfr" 2>/dev/null | sed "s|$WORK/cfr/||" | head -8 | sed 's/^/    cfr-partial: /'
+    fi
+  else say "  advisory: CFR not available, second decompiler skipped"; fi
 else S10="SKIP jadx not available"; fi
 read -r VCODE VNAME < "$WORK/version.txt" 2>/dev/null || { VCODE="?"; VNAME="?"; }
 VJ="$WORK/../version.json"; VJ="$(dirname "$APK")/version.json"
