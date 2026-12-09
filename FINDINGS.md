@@ -15,6 +15,7 @@ Builds so far:
 | 2 | launch hardening + breadcrumbs | `b69ee1b5b91521bed783e945327b2f0f6c194d7ec2a5885723f9bbb3b4c1c509` | PASS, 16 checks |
 | 3 | one notification id per family | `9e3ae5972e2a875272455b2c89d004ded38a4c1e23808a6730b9def440bb38c6` | PASS, 16 checks |
 | 4 | AZ-015 pre-prayer reminder lost when Sched.all runs late | `25147ff3bfd4fea4ca44f9ce32f43e45f63bba1a871360c8315cf99acc1aa83c` | PASS, 16 checks |
+| 5 | AZ-015 dedupe: one reminder per window | `844cda0138bdac5c338fd68c330616a2685b672393c9cf60af1f5cb738b3218c` | PASS, 16 checks |
 
 ## Findings
 
@@ -44,7 +45,7 @@ Builds so far:
 | F-22 | `MainActivity.onCreate` | The launch path did disk cleanup (`Dl.clean`) and alarm scheduling (`Sched.all`) before the page loaded, with no guard around the body: any failure left the splash up | dex read | fixed (guarded shell, work moved to `bgWork` after `onPageFinished`) | 2 | `b69ee1b5…` | me |
 | F-23 | `MainActivity` | No breadcrumb and no non-crash evidence: a hang left nothing behind to read | design gap | fixed (`onCreate start` / `page finished` appended to `crash.txt`, the file the errors card shows) | 2 | `b69ee1b5…` | me |
 
-| AZ-015 | `Sched.all` (per-prayer loop, `.line 33`) | The pre-prayer reminder is only armed when its time is still more than 1s in the future, so any `Sched.all` run after the pre window opens (app open, alarm firing, boot) drops that prayer's reminder entirely - it never exists, with a `preMin`-wide hole per prayer | audit agent, confirmed by reading the smali | fixed - the reminder is now armed from the window start: if its time is ahead it arms at that time, and if the window has already opened it arms at now+1s so it fires at once instead of being lost. Known trade-off: during an open window each `Sched.all` run re-arms, so opening the app twice inside the window can remind twice; a dedupe by `Alm.note` is logged as open | 4 | `25147ff3…` | audit agent + me |
+| AZ-015 | `Sched.all` (per-prayer loop, `.line 33`) | The pre-prayer reminder is only armed when its time is still more than 1s in the future, so any `Sched.all` run after the pre window opens (app open, alarm firing, boot) drops that prayer's reminder entirely - it never exists, with a `preMin`-wide hole per prayer | audit agent, confirmed by reading the smali | fixed - the reminder is now armed from the window start: if its time is ahead it arms at that time, and if the window has already opened it arms at now+1s so it fires at once instead of being lost. During an open window each `Sched.all` run re-armed, so opening the app twice inside the window could remind twice - closed in round 5 by `Alm.armedInWindow`, which reads the existing `arm<code>` record and skips the arm when that record already falls inside the current window | 4 | `25147ff3…` | audit agent + me |
 
 ## Deferred and open, with reasons
 
@@ -56,7 +57,7 @@ Builds so far:
 - **AZ-014** (audit, P1-possible): `Sched.all` arms the daily refresh alarm with id 400 and `Alm.kind(400)` returns `salat`, so housekeeping is classified as a prayer event. Queued next, together with F-12 (the 300/400 mapping), because both are the same classification table.
 - **AZ-012** (audit, P2): `Sched.set` swallows both `setExactAndAllowWhileIdle` and its fallback in an empty catch while callers call `Alm.note` unconditionally, so diagnostics report an alarm as armed when nothing was scheduled. Queued; it is F-13 restated with the audit id.
 - **AZ-013** (audit, P2 latent): the akPost loop in `Sched.all` may have no exit once all three candidate times are past, which would be an ANR in the receiver. Queued, and the smali is to be read before acting because jadx can mis-render `while`/`break`.
-- **AZ-015 follow-up**: dedupe the immediate pre-prayer arm against `Alm.note` so an open window cannot remind twice.
+- **AZ-015 dedupe** (closed in round 5, `844cda01…`): `Alm.armedInWindow(ctx, code)` returns true when `arm<code>` holds a time inside the current window (`>= now - preMin*60000`), and the immediate pre arm is skipped when it does. A second `Sched.all` inside the same window therefore arms nothing; a record from an earlier day does not match, so the next day still arms. The record says armed, not fired, so an armed-but-never-fired window is treated as done - which is what the owner asked for.
 
 ## Not defects, kept for the record
 
