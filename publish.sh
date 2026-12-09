@@ -10,6 +10,19 @@
 # here, and the record is committed next to the apk so the checks behind a published
 # build stay auditable.
 set -u
+# read-only smoke test of the deploy-status path; triggers and publishes nothing
+if [ "${1:-}" = "--pages-status" ]; then
+  cd "${REPO:-/tmp/pub16}" || exit 3
+  TOK=$(git remote get-url origin | sed -E 's#https://([^@]*)@.*#\1#' | cut -d: -f2)
+  C7=$(git rev-parse --short=7 HEAD)
+  ST=$(curl -s -H "Authorization: token $TOK" "https://api.github.com/repos/tazkir-alsalah/azkar/pages/builds?per_page=1" \
+       | python3 -c "import sys,json;b=json.load(sys.stdin)[0];print(b['status'],b['commit'][:7],b.get('duration'),str((b.get('error') or {}).get('message')))")
+  echo "HEAD $C7   newest build: $ST"
+  case "$ST" in
+    "built $C7 "*) echo "OK: the site is built for HEAD"; exit 0;;
+    *) echo "NOT built for HEAD"; exit 1;;
+  esac
+fi
 APK=${1:-}
 REC=${2:-}
 [ -n "$APK" ] || { echo "usage: publish.sh <apk> [gate-pass.json]"; exit 2; }
@@ -62,9 +75,81 @@ cp -f "$APK" azkar.apk
 cp -f "$VJSON" version.json
 cp -f "$REC" "gate-pass-$VER.json"
 git add "azkar-$VER.apk" azkar.apk version.json "gate-pass-$VER.json"
+# exactly two published apks: the current build and one rollback
+ROLLBACK=${ROLLBACK:-2.1.38}
+for f in azkar-*.apk; do
+  [ -f "$f" ] || continue
+  case "$f" in "azkar-$VER.apk"|"azkar-$ROLLBACK.apk") continue;; esac
+  echo "removing superseded $f"
+  git rm -q "$f"
+done
 git commit -q -m "publish $VER (versionCode $(python3 -c "import json;print(json.load(open('version.json'))['versionCode'])")) gated sha256 $SHA"
 echo "committed: $(git log --oneline -1)"
 git push -q origin HEAD:main && echo "pushed"
 TOK=$(git remote get-url origin | sed -E 's#https://([^@]*)@.*#\1#' | cut -d: -f2)
-curl -s -X POST -H "Authorization: token $TOK" "https://api.github.com/repos/tazkir-alsalah/azkar/pages/builds" \
-  | python3 -c "import sys,json;d=json.load(sys.stdin);print('pages build:', d.get('status'))"
+REPO_SLUG=tazkir-alsalah/azkar
+SITE=https://tazkir-alsalah.github.io/azkar
+COMMIT=$(git rev-parse HEAD)
+C7=$(git rev-parse --short=7 HEAD)
+
+pages_status() { # prints "<status> <commit7> <duration> <error>" for the newest build
+  curl -s -H "Authorization: token $TOK" "https://api.github.com/repos/$REPO_SLUG/pages/builds?per_page=1" \
+    | python3 -c "import sys,json;b=json.load(sys.stdin)[0];print(b['status'],b['commit'][:7],b.get('duration'),str((b.get('error') or {}).get('message')))"
+}
+pages_trigger() {
+  curl -s -X POST -H "Authorization: token $TOK" "https://api.github.com/repos/$REPO_SLUG/pages/builds" \
+    | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('status'))"
+}
+pages_reset_source() {
+  curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: token $TOK" -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/$REPO_SLUG/pages" -d '{"source":{"branch":"main","path":"/"}}'
+}
+# 0 = built, 1 = failed, 2 = timed out
+pages_wait() { # pages_wait <commit7> <max_seconds>
+  local want=$1 deadline=$(( $(date +%s) + $2 )) st
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    st=$(pages_status)
+    case "$st" in
+      "built $want "*)  echo "  $st"; return 0;;
+      "errored $want "*) echo "  $st"; return 1;;
+      "$want"*) : ;;
+    esac
+    sleep 12
+  done
+  echo "  timed out waiting for a build of $want (last: $st)"
+  return 2
+}
+# 0 = built, 1 = could not recover
+pages_deploy() { # pages_deploy <max_seconds>
+  local st
+  st=$(pages_status)
+  case "$st" in
+    "built $C7 "*) echo "pages: already built for $C7"; return 0;;
+    "building $C7 "*|"queued $C7 "*) echo "pages: build for $C7 in flight";;
+    *) echo "pages: triggering a build for $C7 ($(pages_trigger))";;
+  esac
+  pages_wait "$C7" "$1" && return 0
+  # A zero-second "Page build failed" is the site record being stuck, not the content:
+  # every failure of that shape so far was cleared by re-setting the Pages source.
+  echo "pages: build failed or stalled, re-setting the Pages source and re-triggering"
+  echo "  PUT /pages source main / -> HTTP $(pages_reset_source)"
+  echo "  POST /pages/builds -> $(pages_trigger)"
+  pages_wait "$C7" "$1"
+}
+
+if pages_deploy "${PAGES_WAIT_SECONDS:-900}"; then
+  LIVE=$(curl -s "$SITE/version.json?t=$(date +%s%N)" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('sha256'),d.get('versionName'))" 2>/dev/null)
+  case "$LIVE" in
+    "$SHA "*) echo "live: $SITE/version.json reports sha256 $SHA (${LIVE#* })";;
+    *) echo "FAIL: the deploy reported success but the live version.json says '$LIVE', not $SHA."
+       echo "      The site is NOT serving this build. Do not treat this publish as done."
+       exit 5;;
+  esac
+  echo "PUBLISHED $VER sha256 $SHA"
+  exit 0
+else
+  echo "FAIL: the Pages deploy for $C7 did not finish after a normal attempt and a source reset."
+  echo "      The commit is pushed but the site is still serving the previous build."
+  echo "      Last build state: $(pages_status)"
+  exit 4
+fi
