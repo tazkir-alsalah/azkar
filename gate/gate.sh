@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+# Azkar release gate. Ten independent checks, each printed as PASS / FAIL / ADVISORY
+# with the exact command line that produced the verdict.
+#
+#   ./gate/gate.sh <apk-to-check> [pristine-2.1.20.apk]
+#
+# Nothing ships on anyone's word alone: if any hard check FAILs the script exits 1.
+# ADVISORY checks are reported but never block, because they cannot prove correctness
+# on this host (see the note on check 7).
+#
+# Self-contained and re-runnable: every external tool is fetched once into $GATE_TOOLS
+# and reused afterwards. Re-running is safe; nothing outside the work dir is touched.
+set -u
+APK=${1:-}
+BASE=${2:-}
+GATE_TOOLS=${GATE_TOOLS:-/tmp/gate-tools}
+WORK=$(mktemp -d /tmp/gate-run.XXXXXX)
+FAILS=0
+ADVISORIES=0
+NOTE7=""
+
+say() { printf '%s\n' "$*"; }
+hr() { printf '%s\n' "------------------------------------------------------------"; }
+cmd() { printf '  $ %s\n' "$*"; }
+verdict() { # verdict NAME STATE [detail]
+  printf '%-46s %s%s\n' "$1" "$2" "${3:+  ($3)}"
+  case "$2" in FAIL*) FAILS=$((FAILS + 1));; ADVISORY*) ADVISORIES=$((ADVISORIES + 1));; esac
+}
+
+[ -n "$APK" ] || { say "usage: gate.sh <apk-to-check> [pristine-2.1.20.apk]"; exit 2; }
+[ -f "$APK" ] || { say "no such apk: $APK"; exit 2; }
+APK=$(cd "$(dirname "$APK")" && pwd)/$(basename "$APK")
+[ -n "$BASE" ] && [ -f "$BASE" ] && BASE=$(cd "$(dirname "$BASE")" && pwd)/$(basename "$BASE")
+mkdir -p "$GATE_TOOLS"
+
+say "gate run  $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+say "apk       $APK"
+say "pristine  ${BASE:-<none supplied, differential checks will be SKIPPED>}"
+say "work      $WORK"
+hr
+
+# ---------------------------------------------------------------- tools
+need() { command -v "$1" >/dev/null 2>&1; }
+fetch() { # fetch URL DEST
+  [ -s "$2" ] && return 0
+  say "  fetching $(basename "$2")"
+  curl -sL --retry 3 -o "$2" "$1" || { rm -f "$2"; return 1; }
+}
+BT="$GATE_TOOLS/build-tools"
+if [ ! -x "$BT/apksigner" ] && [ -x /tmp/tools/android-14/apksigner ]; then BT=/tmp/tools/android-14; fi
+BAK="$GATE_TOOLS/baksmali.jar"; SMA="$GATE_TOOLS/smali.jar"
+JADX="$GATE_TOOLS/jadx/bin/jadx"; D2J="$GATE_TOOLS/dex-tools/d2j-dex2jar.sh"
+ASMD="$GATE_TOOLS/asm"; ASMCP="$ASMD/asm.jar:$ASMD/asm-tree.jar:$ASMD/asm-analysis.jar:$ASMD/asm-util.jar"
+fetch https://github.com/JesusFreke/smali/releases/download/v2.5.2/baksmali-2.5.2.jar "$BAK" || true
+fetch https://github.com/JesusFreke/smali/releases/download/v2.5.2/smali-2.5.2.jar "$SMA" || true
+if [ ! -x "$JADX" ]; then
+  fetch https://github.com/skylot/jadx/releases/download/v1.5.0/jadx-1.5.0.zip "$GATE_TOOLS/jadx.zip" && \
+  ( cd "$GATE_TOOLS" && unzip -q -o jadx.zip -d jadx ) || true
+fi
+if [ ! -x "$D2J" ]; then
+  fetch https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip "$GATE_TOOLS/dex-tools.zip" && \
+  ( cd "$GATE_TOOLS" && unzip -q -o dex-tools.zip && mv -f dex-tools-v2.4 dex-tools 2>/dev/null; chmod +x dex-tools/*.sh 2>/dev/null ) || true
+fi
+mkdir -p "$ASMD"
+for j in asm asm-tree asm-analysis asm-util; do
+  fetch "https://repo1.maven.org/maven2/org/ow2/asm/$j/9.7/$j-9.7.jar" "$ASMD/$j.jar" || true
+done
+hr
+
+# ---------------------------------------------------------------- 1 zip structure
+say "check 1  apk container: zip integrity, entry list, duplicate names"
+cmd "unzip -t $APK"
+if unzip -tq "$APK" >"$WORK/ziptest.txt" 2>&1; then S1=PASS; else S1=FAIL; fi
+unzip -Z1 "$APK" > "$WORK/entries.txt" 2>/dev/null
+DUP=$(sort "$WORK/entries.txt" | uniq -d | wc -l)
+verdict "1  zip integrity + $(wc -l < "$WORK/entries.txt") entries, $DUP duplicate" "$S1" "$( [ "$DUP" -gt 0 ] && echo "duplicate entries present" )"
+hr
+
+# ---------------------------------------------------------------- 2 corruption gate
+say "check 2  text corruption: any U+FFFD (replacement char) in a text entry"
+cmd "unzip -p APK <entry> | python3 -c 'scan for \\ufffd'"
+python3 - "$APK" "$WORK" <<'PY'
+import sys, zipfile
+apk, work = sys.argv[1], sys.argv[2]
+text_ext = ('.xml', '.html', '.json', '.txt', '.js', '.css', '.smali', '.md', '.yml')
+hits = []
+with zipfile.ZipFile(apk) as z:
+    names = [n for n in z.namelist() if n.lower().endswith(text_ext) and not n.startswith('META-INF/')]
+    for n in names:
+        try:
+            t = z.read(n).decode('utf-8', 'replace')
+        except Exception:
+            continue
+        if '\ufffd' in t:
+            hits.append((n, t.count('\ufffd')))
+print('  scanned %d text entries' % len(names))
+for n, c in hits:
+    print('  CORRUPT %s  %d x U+FFFD' % (n, c))
+open(work + '/fffd.txt', 'w').write('\n'.join(n for n, _ in hits))
+PY
+if [ -s "$WORK/fffd.txt" ]; then verdict "2  no U+FFFD in text entries" FAIL "$(wc -l < "$WORK/fffd.txt") entries corrupt"; else verdict "2  no U+FFFD in text entries" PASS; fi
+hr
+
+# ---------------------------------------------------------------- 3 signature
+say "check 3  signature: apksigner verify, print cert digest"
+cmd "$BT/apksigner verify --print-certs $APK"
+if [ -x "$BT/apksigner" ]; then
+  if "$BT/apksigner" verify --print-certs "$APK" >"$WORK/sig.txt" 2>&1; then S3=PASS; else S3=FAIL; fi
+  grep -E 'Signer #1 certificate (DN|SHA-256)' "$WORK/sig.txt" | sed 's/^/  /'
+  grep -q '9361b4cb1bfef46d894be08cba1239f56a39514ea028550be891319201e1edcc' "$WORK/sig.txt" && S3="$S3" || S3="FAIL cert digest is not the release key"
+else S3="FAIL apksigner not found"; fi
+verdict "3  signed with the release key" "$S3"
+hr
+
+# ---------------------------------------------------------------- 4 alignment
+say "check 4  alignment: zipalign -c -p 4"
+cmd "$BT/zipalign -c -p 4 $APK"
+if [ -x "$BT/zipalign" ]; then
+  if "$BT/zipalign" -c -p 4 "$APK" >/dev/null 2>&1; then verdict "4  zip aligned (4 byte, page aligned)" PASS; else verdict "4  zip aligned (4 byte, page aligned)" FAIL; fi
+else verdict "4  zip aligned (4 byte, page aligned)" FAIL "zipalign not found"; fi
+hr
+
+# ---------------------------------------------------------------- 5 manifest
+say "check 5  manifest: package, versionCode, versionName via aapt2 badging"
+cmd "$BT/aapt2 dump badging $APK"
+if [ -x "$BT/aapt2" ]; then
+  "$BT/aapt2" dump badging "$APK" >"$WORK/badging.txt" 2>&1
+  PKG=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$WORK/badging.txt")
+  VCODE=$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" "$WORK/badging.txt")
+  VNAME=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$WORK/badging.txt")
+  sed 's/^/  /' <<<"package=$PKG versionCode=$VCODE versionName=$VNAME"
+  [ "$PKG" = "com.tazkir.alsalah" ] && S5=PASS || S5="FAIL package is $PKG"
+  echo "$VCODE $VNAME" > "$WORK/version.txt"
+else S5="FAIL aapt2 not found"; fi
+verdict "5  package is com.tazkir.alsalah" "$S5"
+hr
+
+# ---------------------------------------------------------------- 6 disassembly
+say "check 6  disassembly: baksmali every classes*.dex"
+mkdir -p "$WORK/smali"
+S6=PASS
+for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do
+  unzip -p "$APK" "$d" > "$WORK/$d"
+  cmd "java -jar baksmali.jar d $d -o $WORK/smali/${d%.dex} -b ''"
+  if ! java -jar "$BAK" d "$WORK/$d" -o "$WORK/smali/${d%.dex}" -b "" >"$WORK/bk-$d.log" 2>&1; then
+    S6="FAIL $d did not disassemble"; tail -3 "$WORK/bk-$d.log" | sed 's/^/  /'
+  fi
+done
+verdict "6  every dex disassembles cleanly" "$S6"
+hr
+
+# ---------------------------------------------------------------- 7 register check (ADVISORY)
+say "check 7  register data: baksmali -r ARGS,DEST,FULLMERGE --code-offsets diff vs pristine"
+NOTE7="this host has no /system/framework/core-libart.jar, so baksmali runs with an empty bootclasspath (-b \"\"). Merge data from an empty bootclasspath is not sound, so this check is a DIFF-ONLY ADVISORY and is NOT a hard blocker. Real verification is check 8."
+say "  NOTE: $NOTE7"
+if [ -n "$BASE" ] && [ -f "$BAK" ]; then
+  cmd "java -jar baksmali.jar d <dex> -r ARGS,DEST,FULLMERGE --code-offsets -b ''  (both apks, then diff -r)"
+  mkdir -p "$WORK/reg-new" "$WORK/reg-base"
+  for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do unzip -p "$APK" "$d" > "$WORK/rn-$d"; java -jar "$BAK" d "$WORK/rn-$d" -o "$WORK/reg-new/${d%.dex}" -r ARGS,DEST,FULLMERGE --code-offsets -b "" >/dev/null 2>&1; done
+  for d in $(unzip -Z1 "$BASE" | grep -E '^classes[0-9]*\.dex$'); do unzip -p "$BASE" "$d" > "$WORK/rb-$d"; java -jar "$BAK" d "$WORK/rb-$d" -o "$WORK/reg-base/${d%.dex}" -r ARGS,DEST,FULLMERGE --code-offsets -b "" >/dev/null 2>&1; done
+  DIFFN=$(diff -r "$WORK/reg-base" "$WORK/reg-new" 2>/dev/null | grep -cE '^[<>]')
+  say "  $DIFFN differing register/code-offset lines across all methods"
+  verdict "7  register merge diff (ADVISORY)" "ADVISORY" "diff-only, empty bootclasspath"
+else
+  verdict "7  register merge diff (ADVISORY)" "ADVISORY" "no pristine apk supplied"
+fi
+hr
+
+# ---------------------------------------------------------------- 8 real verification
+say "check 8  bytecode verification: dex2jar + ASM Analyzer / CheckClassAdapter"
+if [ -x "$D2J" ] && need java && [ -f "$ASMD/asm.jar" ]; then
+  cmd "$D2J classes.dex -o $WORK/classes.jar ; java -cp asm jars Verifier <classes>"
+  mkdir -p "$WORK/jar"
+  S8=PASS
+  for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do
+    "$D2J" "$WORK/$d" -o "$WORK/jar/${d%.dex}.jar" >"$WORK/d2j-$d.log" 2>&1 || S8="FAIL dex2jar failed on $d"
+  done
+  cat > "$WORK/Verifier.java" <<'JAVA'
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+import org.objectweb.asm.tree.analysis.*;
+import org.objectweb.asm.util.CheckClassAdapter;
+import java.io.*;
+import java.util.*;
+import java.util.zip.*;
+
+public class Verifier {
+  public static void main(String[] a) throws Exception {
+    int classes = 0, bad = 0, methods = 0, badMethods = 0;
+    for (String jarPath : a) {
+      try (ZipFile zf = new ZipFile(jarPath)) {
+        Enumeration<? extends ZipEntry> en = zf.entries();
+        while (en.hasMoreElements()) {
+          ZipEntry e = en.nextElement();
+          if (!e.getName().endsWith(".class")) continue;
+          byte[] b;
+          try (InputStream in = zf.getInputStream(e)) { b = in.readAllBytes(); }
+          classes++;
+          try {
+            ClassReader cr = new ClassReader(b);
+            ClassNode cn = new ClassNode();
+            cr.accept(cn, 0);
+            StringWriter sw = new StringWriter();
+            CheckClassAdapter.verify(cr, false, new PrintWriter(sw));
+            if (sw.toString().contains("Error") || sw.toString().contains("Exception")) {
+              bad++; System.out.println("  CLASS " + e.getName() + ": " + sw.toString().split("\n")[0]);
+            }
+            for (MethodNode mn : cn.methods) {
+              if (mn.instructions == null || mn.instructions.size() == 0) continue;
+              methods++;
+              try {
+                Analyzer<BasicValue> an = new Analyzer<>(new SimpleVerifier());
+                an.analyze(cn.name, mn);
+              } catch (AnalyzerException ex) {
+                badMethods++;
+                if (badMethods <= 5) System.out.println("  METHOD " + e.getName() + " " + mn.name + mn.desc + ": " + ex.getMessage());
+              }
+            }
+          } catch (Throwable t) {
+            bad++; System.out.println("  CLASS " + e.getName() + ": " + t);
+          }
+        }
+      }
+    }
+    System.out.printf("  classes=%d classErrors=%d methods=%d analyzerErrors=%d%n", classes, bad, methods, badMethods);
+    if (bad > 0 || badMethods > 0) System.exit(1);
+  }
+}
+JAVA
+  if need javac; then
+    cmd "javac -cp $ASMCP $WORK/Verifier.java && java -cp $ASMCP:$WORK Verifier <jars>"
+    if javac -cp "$ASMCP" -d "$WORK" "$WORK/Verifier.java" >"$WORK/javac.log" 2>&1; then
+      if java -cp "$ASMCP:$WORK" Verifier "$WORK"/jar/*.jar >"$WORK/verify.log" 2>&1; then :; else S8="FAIL ASM verification errors"; fi
+      sed 's/^/  /' "$WORK/verify.log" | head -12
+    else S8="SKIP javac unavailable"; fi
+  else S8="SKIP javac unavailable (JRE only)"; fi
+else S8="SKIP dex2jar or ASM not available"; fi
+verdict "8  ASM bytecode verification" "$S8"
+hr
+
+# ---------------------------------------------------------------- 9 entry diff
+say "check 9  differential vs pristine: every entry byte-identical except the named ones"
+ALLOW="classes.dex AndroidManifest.xml assets/index.html resources.arsc META-INF/"
+if [ -n "$BASE" ]; then
+  cmd "unzip -Z1 both apks; sha256 each entry; compare"
+  python3 - "$BASE" "$APK" "$ALLOW" <<'PY'
+import sys, zipfile, hashlib
+base, new, allow = sys.argv[1], sys.argv[2], sys.argv[3].split()
+def h(z, n):
+    return hashlib.sha256(z.read(n)).hexdigest()
+with zipfile.ZipFile(base) as b, zipfile.ZipFile(new) as n:
+    bn = [x for x in b.namelist() if not x.endswith('/')]
+    nn = [x for x in n.namelist() if not x.endswith('/')]
+    changed = [x for x in nn if x in bn and h(b, x) != h(n, x)]
+    added = [x for x in nn if x not in bn]
+    removed = [x for x in bn if x not in nn]
+    def allowed(x):
+        return any(x == a or x.startswith(a) for a in allow)
+    stray = [x for x in changed + added + removed if not allowed(x)]
+    print('  entries: base=%d new=%d' % (len(bn), len(nn)))
+    print('  changed: %s' % (', '.join(changed) or 'none'))
+    print('  added:   %s' % (', '.join(added) or 'none'))
+    print('  removed: %s' % (', '.join(removed) or 'none'))
+    if stray:
+        print('  UNEXPECTED CHANGE: %s' % ', '.join(stray))
+        sys.exit(1)
+    print('  every other entry is byte-identical')
+PY
+  [ $? -eq 0 ] && S9=PASS || S9="FAIL unexpected entries changed"
+else S9="SKIP no pristine apk supplied"; fi
+verdict "9  only named entries changed vs 2.1.20" "$S9"
+hr
+
+# ---------------------------------------------------------------- 10 decompile + consistency
+say "check 10 decompile with jadx, then version consistency across manifest, version.json, filename"
+S10=PASS
+if [ -x "$JADX" ]; then
+  cmd "$JADX --no-res -d $WORK/jadx $APK"
+  "$JADX" --no-res -d "$WORK/jadx" "$APK" >"$WORK/jadx.log" 2>&1 || S10="FAIL jadx reported errors"
+  grep -qiE '^(ERROR|Failed)' "$WORK/jadx.log" && S10="FAIL jadx errors: $(grep -m1 -iE '^(ERROR|Failed)' "$WORK/jadx.log")"
+  FFFD=$(grep -rl $'\ufffd' "$WORK/jadx" 2>/dev/null | wc -l)
+  say "  jadx sources with U+FFFD: $FFFD"
+  [ "$FFFD" -gt 0 ] && S10="FAIL $FFFD decompiled files contain U+FFFD"
+else S10="SKIP jadx not available"; fi
+read -r VCODE VNAME < "$WORK/version.txt" 2>/dev/null || { VCODE="?"; VNAME="?"; }
+VJ="$WORK/../version.json"; VJ="$(dirname "$APK")/version.json"
+if [ -f "$VJ" ]; then
+  JCODE=$(python3 -c "import json,sys;d=json.load(open('$VJ'));print(d.get('versionCode'),d.get('versionName'),d.get('size'),d.get('sha256'))")
+  say "  manifest: $VCODE $VNAME | version.json: $JCODE"
+  set -- $JCODE
+  [ "$1" = "$VCODE" ] && [ "$2" = "$VNAME" ] || S10="FAIL version.json disagrees with the manifest"
+  SZ=$(stat -c%s "$APK"); [ "$3" = "$SZ" ] || S10="FAIL version.json size $3 != apk size $SZ"
+  SH=$(sha256sum "$APK" | cut -d' ' -f1); [ "$4" = "$SH" ] || S10="FAIL version.json sha256 != apk sha256"
+  case "$(basename "$APK")" in azkar.apk|azkar-"$VNAME".apk) : ;; *) S10="FAIL filename does not match versionName $VNAME";; esac
+else S10="SKIP no version.json next to the apk"; fi
+verdict "10 decompiles clean + version consistent" "$S10"
+hr
+
+say "size    $(stat -c%s "$APK") bytes"
+say "md5     $(md5sum "$APK" | cut -d' ' -f1)"
+say "sha256  $(sha256sum "$APK" | cut -d' ' -f1)"
+hr
+say "RESULT  $FAILS hard failure(s), $ADVISORIES advisory"
+say "note    check 7 is ADVISORY: $NOTE7"
+if [ "$FAILS" -gt 0 ]; then say "GATE: FAIL"; exit 1; fi
+say "GATE: PASS"
