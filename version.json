@@ -1,11 +1,12 @@
 {
-  "versionCode": 250,
-  "versionName": "2.1.20",
+  "versionCode": 251,
+  "versionName": "2.1.21",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
   "size": 67748765,
-  "sha256": "0fdfbdafed4b9f8c98d94df6630f46b5e180821a6e830e859484b75f895286c7",
+  "sha256": "06df096d8b0387d395d252a6d4bb7b58f77b7037cbdb75b6ffc9f90ba329745d",
   "whatsnew": [
-    "التطبيق بقى يتأكد إن الملف اللي هيتثبت هو نفس النسخة الجديدة، ولو لقى ملف قديم بيشيله وينزّل من جديد"
+    "إشعارات الأذكار بقت بصوت «سبحان الله» وباللون اللي اخترته",
+    "زرار «كتم» وزرار «إيقاف» على إشعارات الأذكار"
   ],
-  "file": "azkar-2.1.20.apk"
+  "file": "azkar-2.1.21.apk"
 }
