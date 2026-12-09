@@ -45,14 +45,20 @@ fetch() { # fetch URL DEST
   [ -s "$2" ] && return 0
   say "  fetching $(basename "$2")"
   curl -sL --retry 3 -o "$2" "$1" || { rm -f "$2"; return 1; }
+  # a 404 page is a small non-empty file, so a non-empty download proves nothing
+  case "$2" in
+    *.jar) unzip -tq "$2" >/dev/null 2>&1 || { say "  rejected $(basename "$2"): not a valid jar"; rm -f "$2"; return 1; } ;;
+    *.zip) unzip -tq "$2" >/dev/null 2>&1 || { say "  rejected $(basename "$2"): not a valid zip"; rm -f "$2"; return 1; } ;;
+  esac
+  return 0
 }
 BT="$GATE_TOOLS/build-tools"
 if [ ! -x "$BT/apksigner" ] && [ -x /tmp/tools/android-14/apksigner ]; then BT=/tmp/tools/android-14; fi
 BAK="$GATE_TOOLS/baksmali.jar"; SMA="$GATE_TOOLS/smali.jar"
 JADX="$GATE_TOOLS/jadx/bin/jadx"; D2J="$GATE_TOOLS/dex-tools/d2j-dex2jar.sh"
-ASMD="$GATE_TOOLS/asm"; ASMCP="$ASMD/asm.jar:$ASMD/asm-tree.jar:$ASMD/asm-analysis.jar:$ASMD/asm-util.jar"
-fetch https://github.com/JesusFreke/smali/releases/download/v2.5.2/baksmali-2.5.2.jar "$BAK" || true
-fetch https://github.com/JesusFreke/smali/releases/download/v2.5.2/smali-2.5.2.jar "$SMA" || true
+ASMD="$GATE_TOOLS/asm"; ASMCP="$ASMD/asm.jar:$ASMD/asm-commons.jar:$ASMD/asm-tree.jar:$ASMD/asm-analysis.jar:$ASMD/asm-util.jar"
+fetch https://bitbucket.org/JesusFreke/smali/downloads/baksmali-2.5.2.jar "$BAK" || true
+fetch https://bitbucket.org/JesusFreke/smali/downloads/smali-2.5.2.jar "$SMA" || true
 if [ ! -x "$JADX" ]; then
   fetch https://github.com/skylot/jadx/releases/download/v1.5.0/jadx-1.5.0.zip "$GATE_TOOLS/jadx.zip" && \
   ( cd "$GATE_TOOLS" && unzip -q -o jadx.zip -d jadx ) || true
@@ -62,9 +68,15 @@ if [ ! -x "$D2J" ]; then
   ( cd "$GATE_TOOLS" && unzip -q -o dex-tools.zip && mv -f dex-tools-v2.4 dex-tools 2>/dev/null; chmod +x dex-tools/*.sh 2>/dev/null ) || true
 fi
 mkdir -p "$ASMD"
-for j in asm asm-tree asm-analysis asm-util; do
+for j in asm asm-commons asm-tree asm-analysis asm-util; do
   fetch "https://repo1.maven.org/maven2/org/ow2/asm/$j/9.7/$j-9.7.jar" "$ASMD/$j.jar" || true
 done
+# JDK 17, no root needed: the host image ships a JRE only, and check 8 needs javac.
+if [ ! -x "$GATE_TOOLS/jdk/bin/javac" ]; then
+  fetch "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" "$GATE_TOOLS/jdk.tar.gz" && \
+  ( cd "$GATE_TOOLS" && tar xzf jdk.tar.gz && ln -sfn "$(ls -d jdk-17* 2>/dev/null | head -1)" jdk ) || true
+fi
+[ -x "$GATE_TOOLS/jdk/bin/javac" ] && PATH="$GATE_TOOLS/jdk/bin:$PATH"
 hr
 
 # ---------------------------------------------------------------- 1 zip structure
@@ -82,21 +94,39 @@ cmd "unzip -p APK <entry> | python3 -c 'scan for \\ufffd'"
 python3 - "$APK" "$WORK" <<'PY'
 import sys, zipfile
 apk, work = sys.argv[1], sys.argv[2]
-text_ext = ('.xml', '.html', '.json', '.txt', '.js', '.css', '.smali', '.md', '.yml')
+text_ext = ('.xml', '.html', '.json', '.txt', '.js', '.css', '.smali', '.md', '.yml', '.properties')
 hits = []
+
+def is_text(b):
+    # AndroidManifest.xml and every res/**/*.xml inside an apk are compiled binary XML
+    # (AXML), not text. Decoding those as UTF-8 always yields U+FFFD and proves nothing.
+    if b[:4] == b'\x03\x00\x08\x00':
+        return False
+    if b'\x00' in b[:512]:
+        return False
+    try:
+        b.decode('utf-8')
+    except UnicodeDecodeError:
+        return False
+    return True
+
+skipped = 0
 with zipfile.ZipFile(apk) as z:
-    names = [n for n in z.namelist() if n.lower().endswith(text_ext) and not n.startswith('META-INF/')]
-    for n in names:
-        try:
-            t = z.read(n).decode('utf-8', 'replace')
-        except Exception:
+    cand = [n for n in z.namelist() if n.lower().endswith(text_ext) and not n.startswith('META-INF/')]
+    names = []
+    for n in cand:
+        b = z.read(n)
+        if not is_text(b):
+            skipped += 1
             continue
+        names.append(n)
+        t = b.decode('utf-8')
         if '\ufffd' in t:
             hits.append((n, t.count('\ufffd')))
-print('  scanned %d text entries' % len(names))
+print('  scanned %d real text entries, skipped %d compiled/binary entries' % (len(names), skipped))
 for n, c in hits:
     print('  CORRUPT %s  %d x U+FFFD' % (n, c))
-open(work + '/fffd.txt', 'w').write('\n'.join(n for n, _ in hits))
+open(work + '/fffd.txt', 'w').write('\n'.join(n for n, _ in hits) + ('\n' if hits else ''))
 PY
 if [ -s "$WORK/fffd.txt" ]; then verdict "2  no U+FFFD in text entries" FAIL "$(wc -l < "$WORK/fffd.txt") entries corrupt"; else verdict "2  no U+FFFD in text entries" PASS; fi
 hr
@@ -167,26 +197,48 @@ fi
 hr
 
 # ---------------------------------------------------------------- 8 real verification
-say "check 8  bytecode verification: dex2jar + ASM Analyzer / CheckClassAdapter"
-if [ -x "$D2J" ] && need java && [ -f "$ASMD/asm.jar" ]; then
-  cmd "$D2J classes.dex -o $WORK/classes.jar ; java -cp asm jars Verifier <classes>"
+say "check 8  bytecode verification: dex2jar + ASM Analyzer / BasicVerifier (hard blocker)"
+say "  limit: BasicVerifier checks type categories per method. It does not check full"
+say "  class-hierarchy assignability, because there is no android.jar on this host."
+say "  It does catch the failure that shipped twice: a primitive used where a reference is required."
+S8=PASS
+if [ -x "$D2J" ] && [ -x "$GATE_TOOLS/jdk/bin/javac" ] && [ -f "$ASMD/asm.jar" ]; then
   mkdir -p "$WORK/jar"
-  S8=PASS
+  CONV=0; DEXN=0
   for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do
-    "$D2J" "$WORK/$d" -o "$WORK/jar/${d%.dex}.jar" >"$WORK/d2j-$d.log" 2>&1 || S8="FAIL dex2jar failed on $d"
+    DEXN=$((DEXN + 1))
+    cmd "$D2J --force -o $WORK/jar/${d%.dex}.jar $d"
+    if "$D2J" --force -o "$WORK/jar/${d%.dex}.jar" "$WORK/$d" >"$WORK/d2j-$d.log" 2>&1; then
+      CONV=$((CONV + 1))
+    else
+      S8="FAIL dex2jar failed on $d"; tail -3 "$WORK/d2j-$d.log" | sed 's/^/  /'
+    fi
+  done
+  say "  dex files: $DEXN, converted: $CONV"
+  # dex2jar writes <name>-error.zip next to each jar: summary.txt of warnings, or missing classes.
+  for z in "$WORK"/jar/*-error.zip; do
+    [ -f "$z" ] || continue
+    say "  $(basename "$z"): $(unzip -Z1 "$z" 2>/dev/null | tr '\n' ' ')"
+    unzip -p "$z" summary.txt 2>/dev/null | head -3 | sed 's/^/    /'
   done
   cat > "$WORK/Verifier.java" <<'JAVA'
-import org.objectweb.asm.*;
-import org.objectweb.asm.tree.*;
-import org.objectweb.asm.tree.analysis.*;
-import org.objectweb.asm.util.CheckClassAdapter;
-import java.io.*;
-import java.util.*;
-import java.util.zip.*;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.analysis.Analyzer;
+import org.objectweb.asm.tree.analysis.AnalyzerException;
+import org.objectweb.asm.tree.analysis.BasicValue;
+import org.objectweb.asm.tree.analysis.BasicVerifier;
+import java.io.InputStream;
+import java.util.Enumeration;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
+// Per-method verification with BasicVerifier: type categories only, no hierarchy resolution,
+// so it needs no android.jar. Any analyzer error is a hard failure.
 public class Verifier {
   public static void main(String[] a) throws Exception {
-    int classes = 0, bad = 0, methods = 0, badMethods = 0;
+    int classes = 0, methods = 0, classErrors = 0, methodErrors = 0;
     for (String jarPath : a) {
       try (ZipFile zf = new ZipFile(jarPath)) {
         Enumeration<? extends ZipEntry> en = zf.entries();
@@ -196,46 +248,60 @@ public class Verifier {
           byte[] b;
           try (InputStream in = zf.getInputStream(e)) { b = in.readAllBytes(); }
           classes++;
+          ClassNode cn = new ClassNode();
           try {
-            ClassReader cr = new ClassReader(b);
-            ClassNode cn = new ClassNode();
-            cr.accept(cn, 0);
-            StringWriter sw = new StringWriter();
-            CheckClassAdapter.verify(cr, false, new PrintWriter(sw));
-            if (sw.toString().contains("Error") || sw.toString().contains("Exception")) {
-              bad++; System.out.println("  CLASS " + e.getName() + ": " + sw.toString().split("\n")[0]);
-            }
-            for (MethodNode mn : cn.methods) {
-              if (mn.instructions == null || mn.instructions.size() == 0) continue;
-              methods++;
-              try {
-                Analyzer<BasicValue> an = new Analyzer<>(new SimpleVerifier());
-                an.analyze(cn.name, mn);
-              } catch (AnalyzerException ex) {
-                badMethods++;
-                if (badMethods <= 5) System.out.println("  METHOD " + e.getName() + " " + mn.name + mn.desc + ": " + ex.getMessage());
+            new ClassReader(b).accept(cn, 0);
+          } catch (Throwable t) {
+            classErrors++;
+            System.out.println("  CLASS " + e.getName() + ": " + t);
+            continue;
+          }
+          for (MethodNode m : cn.methods) {
+            if (m.instructions == null || m.instructions.size() == 0) continue;
+            methods++;
+            try {
+              new Analyzer<BasicValue>(new BasicVerifier()).analyze(cn.name, m);
+            } catch (AnalyzerException ex) {
+              methodErrors++;
+              if (methodErrors <= 20) {
+                System.out.println("  METHOD " + cn.name + "." + m.name + m.desc + ": " + ex.getMessage());
+              }
+            } catch (Throwable t) {
+              methodErrors++;
+              if (methodErrors <= 20) {
+                System.out.println("  METHOD " + cn.name + "." + m.name + m.desc + ": " + t);
               }
             }
-          } catch (Throwable t) {
-            bad++; System.out.println("  CLASS " + e.getName() + ": " + t);
           }
         }
       }
     }
-    System.out.printf("  classes=%d classErrors=%d methods=%d analyzerErrors=%d%n", classes, bad, methods, badMethods);
-    if (bad > 0 || badMethods > 0) System.exit(1);
+    System.out.printf("  classes=%d classErrors=%d methods=%d analyzerErrors=%d%n",
+        classes, classErrors, methods, methodErrors);
+    if (classErrors > 0 || methodErrors > 0) System.exit(1);
   }
 }
 JAVA
-  if need javac; then
-    cmd "javac -cp $ASMCP $WORK/Verifier.java && java -cp $ASMCP:$WORK Verifier <jars>"
-    if javac -cp "$ASMCP" -d "$WORK" "$WORK/Verifier.java" >"$WORK/javac.log" 2>&1; then
-      if java -cp "$ASMCP:$WORK" Verifier "$WORK"/jar/*.jar >"$WORK/verify.log" 2>&1; then :; else S8="FAIL ASM verification errors"; fi
-      sed 's/^/  /' "$WORK/verify.log" | head -12
-    else S8="SKIP javac unavailable"; fi
-  else S8="SKIP javac unavailable (JRE only)"; fi
-else S8="SKIP dex2jar or ASM not available"; fi
-verdict "8  ASM bytecode verification" "$S8"
+  cmd "javac -cp $ASMCP -d $WORK $WORK/Verifier.java"
+  if javac -cp "$ASMCP" -d "$WORK" "$WORK/Verifier.java" >"$WORK/javac.log" 2>&1; then
+    cmd "java -cp $ASMCP:$WORK Verifier $WORK/jar/*.jar"
+    if java -cp "$ASMCP:$WORK" Verifier "$WORK"/jar/*.jar >"$WORK/verify.log" 2>&1; then
+      sed 's/^/  /' "$WORK/verify.log" | tail -3
+    else
+      S8="FAIL ASM Analyzer/BasicVerifier reported errors"
+      sed 's/^/  /' "$WORK/verify.log" | head -25
+    fi
+  else
+    S8="FAIL javac failed: $(head -2 "$WORK/javac.log" | tr '\n' ' ')"
+  fi
+else
+  MISS=""
+  [ -x "$D2J" ] || MISS="$MISS dex2jar"
+  [ -x "$GATE_TOOLS/jdk/bin/javac" ] || MISS="$MISS jdk"
+  [ -f "$ASMD/asm.jar" ] || MISS="$MISS asm"
+  S8="FAIL cannot run, missing:$MISS"
+fi
+verdict "8  ASM Analyzer/BasicVerifier on every method" "$S8"
 hr
 
 # ---------------------------------------------------------------- 9 entry diff
