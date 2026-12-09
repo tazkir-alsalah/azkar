@@ -53,6 +53,10 @@ Builds so far:
 - **F-17** `perms()` on Android 7–12: page logic that needs a device on an older API level to confirm; deferred rather than guessed.
 - **F-03** `Sal.ensure` dead code: harmless today. Fixing it changes when the reminder re-arms, which is the same area as F-01, so it waits for a round where that path can be checked as a whole.
 - **F-11**, **F-12**, **F-14**, **F-15**, **F-16**, **F-19**: queued, each as its own round with a full gate run.
+- **AZ-014** (audit, P1-possible): `Sched.all` arms the daily refresh alarm with id 400 and `Alm.kind(400)` returns `salat`, so housekeeping is classified as a prayer event. Queued next, together with F-12 (the 300/400 mapping), because both are the same classification table.
+- **AZ-012** (audit, P2): `Sched.set` swallows both `setExactAndAllowWhileIdle` and its fallback in an empty catch while callers call `Alm.note` unconditionally, so diagnostics report an alarm as armed when nothing was scheduled. Queued; it is F-13 restated with the audit id.
+- **AZ-013** (audit, P2 latent): the akPost loop in `Sched.all` may have no exit once all three candidate times are past, which would be an ANR in the receiver. Queued, and the smali is to be read before acting because jadx can mis-render `while`/`break`.
+- **AZ-015 follow-up**: dedupe the immediate pre-prayer arm against `Alm.note` so an open window cannot remind twice.
 
 ## Not defects, kept for the record
 
