@@ -1,13 +1,12 @@
 {
-  "versionCode": 268,
-  "versionName": "2.1.38",
+  "versionCode": 269,
+  "versionName": "2.1.39",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
-  "size": 67748765,
-  "sha256": "72af19f52b03bb61419b15dbd51bc82337a499032503fe824cb1d583eb7e7e34",
+  "size": 67752861,
+  "sha256": "811f8d173d3a9212044b2d905a90c6931e1eebacb7827c080465b712f59c85b3",
   "whatsnew": [
-    "الكارت بقى يسجل آخر إشعار اتبعت",
-    "والكارت فيه سجل أخطاء بالوقت والسبب",
-    "ولو حصل خطأ السلسلة مش بتقف"
+    "التنبيه قبل الصلاة مبقى بيتلغي وهو لسه جاي",
+    "الكارت بيوضح كل تنبيه اتعمل ولا اتلغى"
   ],
-  "file": "azkar-2.1.38.apk"
+  "file": "azkar-2.1.39.apk"
 }
