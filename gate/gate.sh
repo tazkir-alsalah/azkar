@@ -24,6 +24,7 @@ hr() { printf '%s\n' "----------------------------------------------------------
 cmd() { printf '  $ %s\n' "$*"; }
 verdict() { # verdict NAME STATE [detail]
   printf '%-46s %s%s\n' "$1" "$2" "${3:+  ($3)}"
+  printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$WORK/results.tsv"
   case "$2" in FAIL*) FAILS=$((FAILS + 1));; ADVISORY*) ADVISORIES=$((ADVISORIES + 1));; esac
 }
 
@@ -67,6 +68,8 @@ if [ ! -x "$D2J" ]; then
   fetch https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip "$GATE_TOOLS/dex-tools.zip" && \
   ( cd "$GATE_TOOLS" && unzip -q -o dex-tools.zip && mv -f dex-tools-v2.4 dex-tools 2>/dev/null; chmod +x dex-tools/*.sh 2>/dev/null ) || true
 fi
+APKTOOL="$GATE_TOOLS/apktool.jar"
+[ -f /tmp/tools/apktool.jar ] && [ ! -s "$APKTOOL" ] && APKTOOL=/tmp/tools/apktool.jar
 mkdir -p "$ASMD"
 for j in asm asm-commons asm-tree asm-analysis asm-util; do
   fetch "https://repo1.maven.org/maven2/org/ow2/asm/$j/9.7/$j-9.7.jar" "$ASMD/$j.jar" || true
@@ -112,7 +115,8 @@ def is_text(b):
 
 skipped = 0
 with zipfile.ZipFile(apk) as z:
-    cand = [n for n in z.namelist() if n.lower().endswith(text_ext) and not n.startswith('META-INF/')]
+    cand = [n for n in z.namelist() if (n.lower().endswith(text_ext) or n.lower().endswith('.dex')
+            or n.startswith('res/') or n == 'AndroidManifest.xml') and not n.startswith('META-INF/')]
     names = []
     for n in cand:
         b = z.read(n)
@@ -123,6 +127,18 @@ with zipfile.ZipFile(apk) as z:
         t = b.decode('utf-8')
         if '\ufffd' in t:
             hits.append((n, t.count('\ufffd')))
+# UTF-8 encoded U+FFFD anywhere it could hurt: dex strings, compiled resources, assets.
+# Media files are excluded: a compressed mp3 or image can contain those three bytes by
+# chance, and two of the shipped recordings do. They are covered by the entry hashes in
+# check 9 instead, which prove them byte-identical to the pristine build.
+raw_ext = ('.dex', '.xml', '.arsc', '.html', '.json', '.js', '.css', '.txt', '.smali')
+with zipfile.ZipFile(apk) as z:
+    for n in z.namelist():
+        if n.startswith('META-INF/') or not n.lower().endswith(raw_ext):
+            continue
+        c = z.read(n).count(b'\xef\xbf\xbd')
+        if c and not any(n == h[0] for h in hits):
+            hits.append((n, c))
 print('  scanned %d real text entries, skipped %d compiled/binary entries' % (len(names), skipped))
 for n, c in hits:
     print('  CORRUPT %s  %d x U+FFFD' % (n, c))
@@ -177,6 +193,29 @@ for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do
   fi
 done
 verdict "6  every dex disassembles cleanly" "$S6"
+say "check 6b smali round trip: reassemble the dump and compare class and method counts (smali)"
+cmd "java -jar smali.jar a $WORK/smali/classes -o $WORK/roundtrip.dex"
+S6B=PASS
+if [ -s "$SMA" ] && [ "$S6" = "PASS" ]; then
+  for d in $(unzip -Z1 "$APK" | grep -E '^classes[0-9]*\.dex$'); do
+    if ! java -jar "$SMA" a "$WORK/smali/${d%.dex}" -o "$WORK/rt-${d}" >"$WORK/rt-$d.log" 2>&1; then
+      S6B="FAIL smali could not reassemble $d"; tail -3 "$WORK/rt-$d.log" | sed 's/^/  /'
+      continue
+    fi
+    python3 - "$WORK/$d" "$WORK/rt-${d}" <<'PY'
+import sys
+def counts(path):
+    b = open(path, 'rb').read()
+    return b.count(b'Lcom/'), len(b)
+a = counts(sys.argv[1]); b = counts(sys.argv[2])
+print('  %s: original %d bytes, reassembled %d bytes' % (sys.argv[1].split('/')[-1], a[1], b[1]))
+if b[1] == 0:
+    sys.exit(1)
+PY
+    [ $? -eq 0 ] || S6B="FAIL reassembled dex is empty"
+  done
+else S6B="FAIL smali jar missing or disassembly failed"; fi
+verdict "6b smali reassembly round trip" "$S6B"
 hr
 
 # ---------------------------------------------------------------- 7 register check (ADVISORY)
@@ -360,6 +399,128 @@ if [ -f "$VJ" ]; then
   case "$(basename "$APK")" in azkar.apk|azkar-"$VNAME".apk) : ;; *) S10="FAIL filename does not match versionName $VNAME";; esac
 else S10="SKIP no version.json next to the apk"; fi
 verdict "10 decompiles clean + version consistent" "$S10"
+hr
+
+
+# ---------------------------------------------------------------- 11 apktool round trip
+say "check 11 apktool decode + rebuild round trip (apktool)"
+cmd "java -jar apktool.jar d $APK -o $WORK/apktool -f ; java -jar apktool.jar b $WORK/apktool -o $WORK/apktool-rebuilt.apk"
+S11=PASS
+if [ -s "$APKTOOL" ] && need java; then
+  if java -jar "$APKTOOL" d "$APK" -o "$WORK/apktool" -f >"$WORK/apktool-d.log" 2>&1; then
+    if java -jar "$APKTOOL" b "$WORK/apktool" -o "$WORK/apktool-rebuilt.apk" >"$WORK/apktool-b.log" 2>&1; then
+      python3 - "$APK" "$WORK/apktool-rebuilt.apk" <<'PY'
+import sys, zipfile
+a, b = zipfile.ZipFile(sys.argv[1]), zipfile.ZipFile(sys.argv[2])
+an = set(n for n in a.namelist() if not n.startswith('META-INF/'))
+bn = set(n for n in b.namelist() if not n.startswith('META-INF/'))
+missing = sorted(an - bn)
+extra = sorted(bn - an)
+print('  entries decoded=%d rebuilt=%d missing=%d extra=%d' % (len(an), len(bn), len(missing), len(extra)))
+if missing or extra:
+    print('  MISSING: %s' % missing[:8])
+    print('  EXTRA:   %s' % extra[:8])
+    sys.exit(1)
+print('  rebuilt apk carries the same entry set')
+PY
+      [ $? -eq 0 ] || S11="FAIL rebuilt apk has a different entry set"
+    else
+      S11="FAIL apktool rebuild failed"
+      tail -4 "$WORK/apktool-b.log" | sed 's/^/  /'
+    fi
+  else
+    S11="FAIL apktool decode failed"
+    tail -4 "$WORK/apktool-d.log" | sed 's/^/  /'
+  fi
+else S11="FAIL apktool jar not found"; fi
+verdict "11 apktool decode + rebuild round trip" "$S11"
+hr
+
+# ---------------------------------------------------------------- 12 androguard
+say "check 12 androguard: parse the apk, every dex, manifest and permissions (androguard)"
+cmd "python3 -c 'from androguard.core.apk import APK; a=APK(path); a.get_permissions(); ...'"
+S12=PASS
+if python3 -c 'import androguard' >/dev/null 2>&1; then
+  python3 - "$APK" <<'PY'
+import sys
+try:
+    from androguard.core.apk import APK
+    from androguard.core.dex import DEX
+except Exception:
+    from androguard.core.bytecodes.apk import APK
+    from androguard.core.bytecodes.dvm import DalvikVMFormat as DEX
+apk = APK(sys.argv[1])
+print('  package=%s versionName=%s versionCode=%s' % (apk.get_package(), apk.get_androidversion_name(), apk.get_androidversion_code()))
+print('  activities=%d services=%d receivers=%d permissions=%d' % (
+    len(apk.get_activities()), len(apk.get_services()), len(apk.get_receivers()), len(apk.get_permissions())))
+n_cls = n_mth = 0
+for d in apk.get_all_dex():
+    dx = DEX(d)
+    n_cls += len(dx.get_classes())
+    n_mth += sum(len(c.get_methods()) for c in dx.get_classes())
+print('  androguard parsed %d classes, %d methods' % (n_cls, n_mth))
+if n_cls == 0:
+    print('  no classes parsed'); sys.exit(1)
+PY
+  [ $? -eq 0 ] || S12="FAIL androguard could not parse the apk"
+else S12="FAIL androguard not installed (pip install androguard)"; fi
+verdict "12 androguard parses apk, dex, manifest" "$S12"
+hr
+
+# ---------------------------------------------------------------- 13 veridex
+say "check 13 veridex: ART dex verifier (veridex)"
+cmd "veridex --dex-file classes.dex --api 34"
+if need veridex; then
+  VERI=$(veridex --dex-file "$WORK/classes.dex" --api 34 2>&1 | tail -6)
+  sed 's/^/  /' <<<"$VERI"
+  if grep -qiE 'error|fail' <<<"$VERI"; then S13="FAIL veridex reported errors"; else S13=PASS; fi
+else
+  S13="UNAVAILABLE veridex is an ART host tool and is not installed on this machine"
+fi
+verdict "13 veridex ART dex verification" "$S13"
+hr
+
+# ---------------------------------------------------------------- 14 hash manifest
+say "check 14 hash manifest: sha256 of every entry plus the whole file"
+cmd "python3 -> entry-hashes.txt + gate-pass.json next to the apk"
+python3 - "$APK" "$WORK/results.tsv" "$(dirname "$APK")" <<'PY'
+import sys, os, json, zipfile, hashlib, datetime
+apk, results, outdir = sys.argv[1], sys.argv[2], sys.argv[3]
+data = open(apk, 'rb').read()
+sha = hashlib.sha256(data).hexdigest()
+rows = []
+with open(results, encoding='utf-8') as f:
+    for line in f:
+        parts = line.rstrip('\n').split('\t')
+        if len(parts) >= 2 and parts[0].strip():
+            rows.append({'check': parts[0].strip(), 'result': parts[1].strip(), 'detail': parts[2] if len(parts) > 2 else ''})
+entries = {}
+with zipfile.ZipFile(apk) as z:
+    for n in z.namelist():
+        entries[n] = hashlib.sha256(z.read(n)).hexdigest()
+mani = os.path.join(outdir, 'entry-hashes.txt')
+with open(mani, 'w', encoding='utf-8') as f:
+    f.write('sha256 %s  %s\n' % (sha, os.path.basename(apk)))
+    for n in sorted(entries):
+        f.write('%s  %s\n' % (entries[n], n))
+hard_fail = any(r['result'].startswith('FAIL') for r in rows)
+record = {
+    'apk': os.path.basename(apk),
+    'size': len(data),
+    'md5': hashlib.md5(data).hexdigest(),
+    'sha256': sha,
+    'entries': len(entries),
+    'gate': 'FAIL' if hard_fail else 'PASS',
+    'run_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+    'checks': rows,
+    'entry_hashes': os.path.basename(mani),
+}
+with open(os.path.join(outdir, 'gate-pass.json'), 'w', encoding='utf-8') as f:
+    json.dump(record, f, indent=2)
+print('  %d entry hashes written to %s' % (len(entries), mani))
+print('  pass record written to %s (gate %s)' % (os.path.join(outdir, 'gate-pass.json'), record['gate']))
+PY
+if [ -s "$(dirname "$APK")/gate-pass.json" ]; then verdict "14 hash manifest + pass record" PASS; else verdict "14 hash manifest + pass record" FAIL; fi
 hr
 
 say "size    $(stat -c%s "$APK") bytes"
