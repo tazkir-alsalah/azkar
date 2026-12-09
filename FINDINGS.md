@@ -13,6 +13,7 @@ Builds so far:
 |---|---|---|---|
 | 1 | coloured-card RemoteViews guard | `4d2f479b70a379e82be368673692f27ea71f02376c25b21a8923bb416e15b0e6` | PASS, 15 checks |
 | 2 | launch hardening + breadcrumbs | `b69ee1b5b91521bed783e945327b2f0f6c194d7ec2a5885723f9bbb3b4c1c509` | PASS, 16 checks |
+| 3 | one notification id per family | `9e3ae5972e2a875272455b2c89d004ded38a4c1e23808a6730b9def440bb38c6` | PASS, 16 checks |
 
 ## Findings
 
@@ -26,7 +27,7 @@ Builds so far:
 | F-06 | `Noti.custom` | `nc_title`, `nc_body`, `nc_icon` were cached without checking the lookup returned non-zero | dex read | fixed (each bails to null when 0) | 1 | `4d2f479b…` | me |
 | F-07 | `Noti.custom` | Text colour pick inverted: a bright background got white text | dex read | fixed | 1 | `4d2f479b…` | me |
 | F-08 | `Noti.build`, `Sal.remind`, `AdhanService`, `Fg`, `DlwService`, `Br.updNotify` | كتم/إيقاف actions existed only on the adhan path; every other notification had none | dex read | fixed (card + actions at all six build sites) | 1 | `4d2f479b…` | me |
-| F-09 | `Noti.nid`, `Fg.ID`, `AdhanService.startForeground` | Notification id 77 is shared by the foreground service notification, the service's own `startForeground`, and every adhan/pre/salat content notification, so one replaces another | dex read | open (next round) | — | — | audit agent + me |
+| F-09 | `Noti.nid`, `Fg.ID`, `AdhanService.startForeground` | Notification id 77 is shared by the foreground service notification, the service's own `startForeground`, and every adhan/pre/salat content notification, so one replaces another | dex read | fixed — adhan 77, pre 78, salat 79, other 80, ak* 600+i; Fg's own foreground notification moved to 90; AdhanService now calls `Noti.nid(kind, index)` so its `startForeground` id is the same as the content notification it shows | 3 | `9e3ae597…` | audit agent + me |
 | F-10 | `Noti.channels` | Old-channel cleanup can delete a channel that currently has a live notification, which drops that notification | dex read | deferred — needs a "no live notification" condition, and I cannot exercise the race without his device | — | — | audit agent |
 | F-11 | `assets/index.html` | Load-time migrations reset `preSound`, `salatSound` and the non-Fajr muezzin on every launch, so his chosen reminder sound never survived a launch | page read | open (queued) | — | — | audit agent |
 | F-12 | `Alm.kind` | Code 300 is labelled `akpost` and 400 is labelled `salat`; 300 is the salat reminder and 400 is the daily refresh alarm | dex read | open (queued) | — | — | audit agent |
@@ -48,7 +49,7 @@ Builds so far:
 - **F-13** `Sched.set` failure record: touches the alarm bookkeeping that guards the adhan horizon. Wrong is worse than absent here, so it gets its own round with its own gate run.
 - **F-17** `perms()` on Android 7–12: page logic that needs a device on an older API level to confirm; deferred rather than guessed.
 - **F-03** `Sal.ensure` dead code: harmless today. Fixing it changes when the reminder re-arms, which is the same area as F-01, so it waits for a round where that path can be checked as a whole.
-- **F-09**, **F-11**, **F-12**, **F-14**, **F-15**, **F-16**, **F-19**: queued, each as its own round with a full gate run.
+- **F-11**, **F-12**, **F-14**, **F-15**, **F-16**, **F-19**: queued, each as its own round with a full gate run.
 
 ## Not defects, kept for the record
 
