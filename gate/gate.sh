@@ -345,7 +345,7 @@ hr
 
 # ---------------------------------------------------------------- 9 entry diff
 say "check 9  differential vs pristine: every entry byte-identical except the named ones"
-ALLOW="classes.dex AndroidManifest.xml assets/index.html resources.arsc META-INF/"
+ALLOW="classes.dex AndroidManifest.xml assets/index.html resources.arsc res/layout/noti_custom.xml META-INF/"
 if [ -n "$BASE" ]; then
   cmd "unzip -Z1 both apks; sha256 each entry; compare"
   python3 - "$BASE" "$APK" "$ALLOW" <<'PY'
@@ -478,6 +478,42 @@ else
   S13="UNAVAILABLE veridex is an ART host tool and is not installed on this machine"
 fi
 verdict "13 veridex ART dex verification" "$S13"
+hr
+
+# ---------------------------------------------------------------- 15 notification resources
+say "check 15 notification resources: by-name lookups resolve from the packaged apk, no dangling arsc entry"
+cmd "python3 gate/check-layouts.py $APK   (getIdentifier / R.id / 0x7f literals vs packaged resources.arsc)"
+S15=PASS
+if python3 "$(dirname "$0")/check-layouts.py" "$APK" >"$WORK/layouts.txt" 2>&1; then
+  sed 's/^/  /' "$WORK/layouts.txt" | tail -4
+else
+  S15="FAIL notification resource lookup"; sed 's/^/  /' "$WORK/layouts.txt" | tail -12
+fi
+cmd "aapt2 dump resources $APK -> every file-backed resource entry must exist in the zip, and every res/ file must be referenced"
+AAPT2BIN="$BT/aapt2"; [ -x "$AAPT2BIN" ] || AAPT2BIN=/tmp/tools/android-14/aapt2
+if [ -x "$AAPT2BIN" ]; then
+  "$AAPT2BIN" dump resources "$APK" > "$WORK/arsc.txt" 2>"$WORK/arsc.err"
+  if python3 "$(dirname "$0")/check-arsc.py" "$APK" "$WORK/arsc.txt" >"$WORK/dangling.txt" 2>&1; then
+    sed 's/^/  /' "$WORK/dangling.txt"
+  else
+    S15="FAIL $S15"; sed 's/^/  /' "$WORK/dangling.txt" | tail -8
+  fi
+else
+  S15="ADVISORY aapt2 not found"
+fi
+verdict "15 notification resources + arsc/file integrity" "$S15"
+hr
+
+# ---------------------------------------------------------------- 16 launch purity
+say "check 16 launch purity: onCreate guarded, nothing heavy before loadUrl"
+cmd "python3 gate/check-launch.py <baksmali dump of the built apk>"
+S16=PASS
+if python3 "$(dirname "$0")/check-launch.py" "$WORK/smali/classes" >"$WORK/launch.txt" 2>&1; then
+  sed 's/^/  /' "$WORK/launch.txt"
+else
+  S16="FAIL launch path"; sed 's/^/  /' "$WORK/launch.txt" | tail -10
+fi
+verdict "16 launch purity (no disk/PackageManager/alarm before loadUrl)" "$S16"
 hr
 
 # ---------------------------------------------------------------- 14 hash manifest
