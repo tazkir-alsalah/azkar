@@ -1,11 +1,11 @@
 {
-  "versionCode": 272,
-  "versionName": "2.1.42",
-  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
-  "size": 67752861,
-  "sha256": "e33c5fb04e8d9d1131af78b2568cc8278ab6561f5c4ad9c69f91cf77f16e739e",
-  "whatsnew": [
-    "\u0646\u0633\u062e\u062a\u0643 \u0648\u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0628\u0642\u0648\u0627 \u0628\u0627\u064a\u0646\u064a\u0646 \u0641\u064a \u0643\u0627\u0631\u062a \u0627\u0644\u0623\u062e\u0637\u0627\u0621"
-  ],
-  "file": "azkar-2.1.42.apk"
+ "versionCode": 273,
+ "versionName": "2.1.43",
+ "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
+ "size": 67752861,
+ "sha256": "18be8abfe483a335911254031cfce98afd2a198f12dcb29ebd2b96c98e9b82fc",
+ "whatsnew": [
+  "نسختك وآخر نسخة بقوا باينين في كارت الأخطاء"
+ ],
+ "file": "azkar-2.1.43.apk"
 }
