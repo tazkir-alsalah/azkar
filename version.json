@@ -1,11 +1,11 @@
 {
- "versionCode": 279,
- "versionName": "2.1.49",
+ "versionCode": 280,
+ "versionName": "2.1.50",
  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
  "size": 67752861,
- "sha256": "65027f3142d80287d4dadd4f997e95ae148a8435f9cfd619b7c4b72ba57ca680",
+ "sha256": "d69bc78fc67b668b2a658d8cf2ec8f1bb9f43647bfcb7ede5b5a2dbe6641f107",
  "whatsnew": [
-  "نسختك وآخر نسخة بقوا باينين في كارت الأخطاء"
+  "الاهتزاز اتشال من كل الإشعارات، والتحديث رجع من جوّه التطبيق"
  ],
- "file": "azkar-2.1.49.apk"
+ "file": "azkar-2.1.50.apk"
 }
