@@ -1,11 +1,12 @@
 {
-  "versionCode": 286,
-  "versionName": "2.1.56",
+  "versionCode": 287,
+  "versionName": "2.1.57",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
-  "size": 67752861,
-  "sha256": "6e0c56767d9915e8092fee7e25cb41e966567bc5c9283f7a9a9dd2ba730db91e",
+  "size": 67756957,
+  "sha256": "a6d34ab9bc07542490646185294e5721d98a548c3288005a1e710664ce073cf0",
   "whatsnew": [
-    "إضافة حقل البريد والتشخيص"
+    "إعادة بناء تذكير ما قبل الصلاة وأذكار الصباح والمساء في جزء لوحده",
+    "الإشعار بقى بلون التطبيق، والصوت بقى يمشي مع صوت الموبايل"
   ],
-  "file": "azkar-2.1.56.apk"
+  "file": "azkar-2.1.57.apk"
 }
