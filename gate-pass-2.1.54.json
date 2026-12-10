@@ -1,11 +1,11 @@
 {
   "apk": "azkar-2.1.54.apk",
   "size": 67740575,
-  "md5": "671ab790c0b7b179244153af905ab478",
-  "sha256": "f4a6d34232b20d49259f5d06d9f6130550b71d85e595e90208fadf6cd8447fa7",
+  "md5": "2f81ab105f6fb22b3acbfba2914022ec",
+  "sha256": "cfb79bef84a0e9fe69a29817fa437ad39507e4d75d0f433e50e0f77c575b659d",
   "entries": 70,
   "gate": "PASS",
-  "run_at": "2026-12-10T14:59:00+00:00",
+  "run_at": "2026-12-10T15:03:19+00:00",
   "checks": [
     {
       "check": "1  zip integrity + 70 entries, 0 duplicate",
