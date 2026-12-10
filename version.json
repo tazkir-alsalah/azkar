@@ -1,11 +1,12 @@
 {
-  "versionCode": 291,
-  "versionName": "2.1.61",
+  "versionCode": 292,
+  "versionName": "2.1.62",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
   "size": 67765221,
-  "sha256": "ff6a9297eb7db68705d3ef1d8eba1a21f67a047cfebdde20316359bb0805d7a7",
+  "sha256": "79446678c983aeae77ace3d4ae46102b9848dbe86d623ec5b8648355a7c175cb",
   "whatsnew": [
-    "كارت الأذكار بقى بلون التطبيق كامل، مش الأيقونة بس"
+    "كارت الأذكار بقى بلون التطبيق طول ما هو موجود على الشاشة",
+    "أذكار الصباح والمساء بقوا زي أذكار بعد الصلاة"
   ],
-  "file": "azkar-2.1.61.apk"
+  "file": "azkar-2.1.62.apk"
 }
