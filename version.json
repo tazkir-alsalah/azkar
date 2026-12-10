@@ -1,11 +1,11 @@
 {
-  "versionCode": 285,
-  "versionName": "2.1.55",
+  "versionCode": 286,
+  "versionName": "2.1.56",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
   "size": 67752861,
-  "sha256": "6c33fe2605a18dbc6ff4778571b6e5037c84b40546e4d710fb1aa1a463bf3d9e",
+  "sha256": "6e0c56767d9915e8092fee7e25cb41e966567bc5c9283f7a9a9dd2ba730db91e",
   "whatsnew": [
-    "إصلاح بدء التطبيق"
+    "إضافة حقل البريد والتشخيص"
   ],
-  "file": "azkar-2.1.55.apk"
+  "file": "azkar-2.1.56.apk"
 }
