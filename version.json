@@ -1,12 +1,11 @@
 {
-  "versionCode": 290,
-  "versionName": "2.1.60",
+  "versionCode": 291,
+  "versionName": "2.1.61",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
   "size": 67765221,
-  "sha256": "539a421caac2eeb0e4d42dcd8e0005fd8c622d63ae27d2d58928d9fcac697eb5",
+  "sha256": "ff6a9297eb7db68705d3ef1d8eba1a21f67a047cfebdde20316359bb0805d7a7",
   "whatsnew": [
-    "شكل كارت الأذكار اتظبط: الأيقونة في مكانها والنص في عموده",
-    "سجل الأخطاء بقى سطر واحد لكل فحص تحديث"
+    "كارت الأذكار بقى بلون التطبيق كامل، مش الأيقونة بس"
   ],
-  "file": "azkar-2.1.60.apk"
+  "file": "azkar-2.1.61.apk"
 }
