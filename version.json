@@ -1,11 +1,12 @@
 {
-  "versionCode": 283,
-  "versionName": "2.1.53",
+  "versionCode": 284,
+  "versionName": "2.1.54",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
-  "size": 67736479,
-  "sha256": "a345b7771f442fd10b95257af506e1330239e47afeb3bd2b8f53446f2ec24a39",
+  "size": 67740575,
+  "sha256": "f4a6d34232b20d49259f5d06d9f6130550b71d85e595e90208fadf6cd8447fa7",
   "whatsnew": [
-    "إصلاح الإشعارات والألوان والتحديث"
+    "إصلاح بدء التطبيق وحفظ الإعدادات",
+    "إضافة تقرير الأخطاء"
   ],
-  "file": "azkar-2.1.53.apk"
+  "file": "azkar-2.1.54.apk"
 }
