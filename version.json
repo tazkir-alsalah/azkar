@@ -1,13 +1,12 @@
 {
-  "versionCode": 289,
-  "versionName": "2.1.59",
+  "versionCode": 290,
+  "versionName": "2.1.60",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
   "size": 67765221,
-  "sha256": "acc0d24d05efd3aba7336adeb1ead2757816147dc445884f88ec8721487a0069",
+  "sha256": "539a421caac2eeb0e4d42dcd8e0005fd8c622d63ae27d2d58928d9fcac697eb5",
   "whatsnew": [
-    "التحديث بقى ينزل عن طريق تحميل أندرويد نفسه",
-    "أول ما يخلص التحميل تلاقي إشعار فيه زر تثبيت",
-    "إصلاح التحديث اللي كان بيقف عند 0%"
+    "شكل كارت الأذكار اتظبط: الأيقونة في مكانها والنص في عموده",
+    "سجل الأخطاء بقى سطر واحد لكل فحص تحديث"
   ],
-  "file": "azkar-2.1.59.apk"
+  "file": "azkar-2.1.60.apk"
 }
