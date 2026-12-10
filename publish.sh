@@ -108,10 +108,15 @@ ROLLBACK=$(cat rollback.txt 2>/dev/null | tr -d ' \n')
 [ "$ROLLBACK" = "$VER" ] && { echo "STOP: rollback.txt already names $VER, which is the build being published"; exit 3; }
 [ -f "azkar-$ROLLBACK.apk" ] || { echo "STOP: rollback apk azkar-$ROLLBACK.apk is not in the repo"; exit 3; }
 echo "rollback target: $ROLLBACK (azkar-$ROLLBACK.apk kept)"
+# KEEP names extra apks that must stay published (e.g. an older fallback the user asked to keep).
+KEEP=${KEEP:-}
 for f in azkar-*.apk; do
   [ -f "$f" ] || continue
   case "$f" in "azkar-$VER.apk"|"azkar-$ROLLBACK.apk") continue;; esac
   [ "$f" = "azkar-$ROLLBACK.apk" ] && { echo "STOP: refusing to delete the rollback target $f"; exit 3; }
+  keepit=0
+  for k in $KEEP; do [ "$f" = "$k" ] && keepit=1; done
+  if [ "$keepit" = "1" ]; then echo "keeping $f (KEEP)"; continue; fi
   echo "removing superseded $f"
   git rm -q "$f"
 done
