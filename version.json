@@ -1,11 +1,11 @@
 {
-  "versionCode": 313,
-  "versionName": "2.1.83",
+  "versionCode": 314,
+  "versionName": "2.1.84",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
-  "size": 68891761,
-  "sha256": "035ea62aa018622e4ced7bab4c802021b55a0db3c618243d154e08a2ad7b6e45",
+  "size": 69424241,
+  "sha256": "2e23eb765bde8a46b1ead45f33ea8eea0aeb9e206beea765dbea6fb51ef5424c",
   "whatsnew": [
     "تحديث غرفة التسبيح"
   ],
-  "file": "azkar-2.1.83.apk"
+  "file": "azkar-2.1.84.apk"
 }
