@@ -1,11 +1,12 @@
 {
-  "versionCode": 314,
-  "versionName": "2.1.84",
+  "versionCode": 320,
+  "versionName": "2.1.90",
   "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
-  "size": 69424241,
-  "sha256": "2e23eb765bde8a46b1ead45f33ea8eea0aeb9e206beea765dbea6fb51ef5424c",
+  "size": 70010043,
+  "sha256": "4e0017b0c8c06f124a641d35dd443d54f6c6fd95b55a36b0f9f551a3dbb868b5",
   "whatsnew": [
-    "تحديث غرفة التسبيح"
+    "أصوات أنضف: الصلاة الإبراهيمية، وإلا صلاتي، والصلاة على النبي (المعيقلي والعفاسي) من غير تكرار أو تقطيع",
+    "صوت جديد: الصلاة على النبي — إسلام صبحي"
   ],
-  "file": "azkar-2.1.84.apk"
+  "file": "azkar-2.1.90.apk"
 }
