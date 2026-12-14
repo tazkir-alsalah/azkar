@@ -214,7 +214,7 @@
         sel.innerHTML='';
         for(var i=0;i<cities.length;i++){
           var o=document.createElement('option');
-          o.value=i; o.textContent=cities[i].g+' · '+cities[i].n;
+          o.value=i; o.textContent=(cities[i].g===cities[i].n)?cities[i].n:(cities[i].g+' · '+cities[i].n);
           sel.appendChild(o);
         }
         sel.value='0';
