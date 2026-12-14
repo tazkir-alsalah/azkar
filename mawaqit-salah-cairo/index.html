@@ -35,11 +35,19 @@
 <header class="top"><div class="inner"><a class="home" href="../"><img src="../icon.png" alt="أيقونة تطبيق تذكير الصلاة" width="38" height="38">تذكير الصلاة</a></div></header>
 <nav class="crumbs" aria-label="مسار التنقل"><a href="../">الرئيسية</a> <span aria-hidden="true">›</span> مواقيت الصلاة في القاهرة</nav>
 <main class="wrap">
-<h1>مواقيت الصلاة في القاهرة</h1>
+<h1>مواقيت الصلاة في <span id="placename">القاهرة</span></h1>
 <p class="lead">مواقيت الصلاة بتتغيّر كل يوم بدقيقة أو دقيقتين، عشان كده الجدول تحت بيتحسب لحظة ما تفتح الصفحة. والتطبيق بيعمل نفس الحساب لحيّك بالظبط، ويأذّن عليه حتى لو الموبايل مقفول.</p>
 
 <h2>مواقيت الصلاة في القاهرة النهارده</h2>
 <p id="todayline">مواقيت الاثنين 14 ديسمبر 2026 بتوقيت القاهرة، محسوبة بطريقة الهيئة المصرية العامة للمساحة.</p>
+<div class="citybar">
+<label for="citysel">مواقيت مكانك انت</label>
+<div class="cityrow">
+<select id="citysel" aria-label="اختيار المحافظة"><option value="0">القاهرة · القاهرة</option></select>
+<button id="geobtn" type="button">مواقيت موقعي</button>
+</div>
+<p class="note" id="geostatus"></p>
+</div>
 <table aria-label="مواقيت الصلاة في القاهرة اليوم">
 <thead><tr><th>الصلاة</th><th>الوقت</th></tr></thead>
 <tbody>
@@ -52,6 +60,42 @@
 </tbody></table>
 <p class="note" id="nextline"></p>
 <p class="note">الجدول بيتحسب في متصفحك لحظة ما تفتح الصفحة، فمش بيبقى قديم. الطريقة: الهيئة المصرية العامة للمساحة (الفجر 19.5 درجة، العشاء 17.5 درجة).</p>
+
+<h2>مواقيت الصلاة في محافظات مصر النهارده</h2>
+<div class="tablewrap">
+<table class="govtable" id="govtable" aria-label="مواقيت الصلاة في محافظات مصر اليوم">
+<thead><tr><th>المحافظة</th><th>الفجر</th><th>الشروق</th><th>الظهر</th><th>العصر</th><th>المغرب</th><th>العشاء</th></tr></thead>
+<tbody>
+<tr data-lat="30.0444" data-lng="31.2357"><th scope="row"><a href="../mawaqit-salah-cairo/">القاهرة</a></th><td class="t">05:10</td><td class="t">06:43</td><td class="t">11:50</td><td class="t">14:38</td><td class="t">16:57</td><td class="t">18:20</td></tr>
+<tr data-lat="30.0094" data-lng="31.2086"><th scope="row"><a href="../mawaqit-salah-giza/">الجيزة</a></th><td class="t">05:10</td><td class="t">06:43</td><td class="t">11:50</td><td class="t">14:38</td><td class="t">16:57</td><td class="t">18:20</td></tr>
+<tr data-lat="31.2018" data-lng="29.9158"><th scope="row"><a href="../mawaqit-salah-alexandria/">الإسكندرية</a></th><td class="t">05:17</td><td class="t">06:51</td><td class="t">11:55</td><td class="t">14:41</td><td class="t">16:59</td><td class="t">18:23</td></tr>
+<tr data-lat="30.4598" data-lng="31.1842"><th scope="row"><a href="../mawaqit-salah-banha/">بنها (القليوبية)</a></th><td class="t">05:11</td><td class="t">06:44</td><td class="t">11:50</td><td class="t">14:37</td><td class="t">16:56</td><td class="t">18:19</td></tr>
+<tr data-lat="30.5877" data-lng="31.5020"><th scope="row"><a href="../mawaqit-salah-zagazig/">الزقازيق (الشرقية)</a></th><td class="t">05:10</td><td class="t">06:43</td><td class="t">11:49</td><td class="t">14:36</td><td class="t">16:54</td><td class="t">18:18</td></tr>
+<tr data-lat="31.0364" data-lng="31.3807"><th scope="row"><a href="../mawaqit-salah-mansoura/">المنصورة (الدقهلية)</a></th><td class="t">05:11</td><td class="t">06:44</td><td class="t">11:49</td><td class="t">14:35</td><td class="t">16:54</td><td class="t">18:18</td></tr>
+<tr data-lat="30.7885" data-lng="31.0019"><th scope="row"><a href="../mawaqit-salah-tanta/">طنطا (الغربية)</a></th><td class="t">05:12</td><td class="t">06:45</td><td class="t">11:51</td><td class="t">14:37</td><td class="t">16:56</td><td class="t">18:19</td></tr>
+<tr data-lat="30.5545" data-lng="31.0090"><th scope="row"><a href="../mawaqit-salah-shibin-elkom/">شبين الكوم (المنوفية)</a></th><td class="t">05:12</td><td class="t">06:45</td><td class="t">11:51</td><td class="t">14:38</td><td class="t">16:56</td><td class="t">18:20</td></tr>
+<tr data-lat="31.1117" data-lng="30.9399"><th scope="row"><a href="../mawaqit-salah-kafr-elsheikh/">كفر الشيخ</a></th><td class="t">05:13</td><td class="t">06:46</td><td class="t">11:51</td><td class="t">14:37</td><td class="t">16:55</td><td class="t">18:19</td></tr>
+<tr data-lat="31.0341" data-lng="30.4682"><th scope="row"><a href="../mawaqit-salah-damanhur/">دمنهور (البحيرة)</a></th><td class="t">05:14</td><td class="t">06:48</td><td class="t">11:53</td><td class="t">14:39</td><td class="t">16:57</td><td class="t">18:21</td></tr>
+<tr data-lat="31.4165" data-lng="31.8133"><th scope="row"><a href="../mawaqit-salah-damietta/">دمياط</a></th><td class="t">05:09</td><td class="t">06:44</td><td class="t">11:47</td><td class="t">14:33</td><td class="t">16:51</td><td class="t">18:15</td></tr>
+<tr data-lat="31.2653" data-lng="32.3019"><th scope="row"><a href="../mawaqit-salah-port-said/">بورسعيد</a></th><td class="t">05:07</td><td class="t">06:41</td><td class="t">11:45</td><td class="t">14:31</td><td class="t">16:49</td><td class="t">18:14</td></tr>
+<tr data-lat="30.6043" data-lng="32.2723"><th scope="row"><a href="../mawaqit-salah-ismailia/">الإسماعيلية</a></th><td class="t">05:07</td><td class="t">06:40</td><td class="t">11:46</td><td class="t">14:33</td><td class="t">16:51</td><td class="t">18:15</td></tr>
+<tr data-lat="29.9737" data-lng="32.5263"><th scope="row"><a href="../mawaqit-salah-suez/">السويس</a></th><td class="t">05:05</td><td class="t">06:37</td><td class="t">11:44</td><td class="t">14:33</td><td class="t">16:52</td><td class="t">18:15</td></tr>
+<tr data-lat="31.1316" data-lng="33.7984"><th scope="row"><a href="../mawaqit-salah-arish/">العريش (شمال سيناء)</a></th><td class="t">05:01</td><td class="t">06:35</td><td class="t">11:39</td><td class="t">14:25</td><td class="t">16:44</td><td class="t">18:08</td></tr>
+<tr data-lat="28.2417" data-lng="33.6222"><th scope="row"><a href="../mawaqit-salah-el-tor/">الطور (جنوب سيناء)</a></th><td class="t">04:58</td><td class="t">06:29</td><td class="t">11:40</td><td class="t">14:32</td><td class="t">16:51</td><td class="t">18:13</td></tr>
+<tr data-lat="29.0744" data-lng="31.0979"><th scope="row"><a href="../mawaqit-salah-beni-suef/">بني سويف</a></th><td class="t">05:09</td><td class="t">06:41</td><td class="t">11:50</td><td class="t">14:41</td><td class="t">16:59</td><td class="t">18:22</td></tr>
+<tr data-lat="29.3084" data-lng="30.8428"><th scope="row"><a href="../mawaqit-salah-fayoum/">الفيوم</a></th><td class="t">05:11</td><td class="t">06:43</td><td class="t">11:51</td><td class="t">14:41</td><td class="t">17:00</td><td class="t">18:22</td></tr>
+<tr data-lat="28.0919" data-lng="30.7581"><th scope="row"><a href="../mawaqit-salah-minya/">المنيا</a></th><td class="t">05:09</td><td class="t">06:40</td><td class="t">11:52</td><td class="t">14:44</td><td class="t">17:03</td><td class="t">18:24</td></tr>
+<tr data-lat="27.1810" data-lng="31.1837"><th scope="row"><a href="../mawaqit-salah-asyut/">أسيوط</a></th><td class="t">05:06</td><td class="t">06:36</td><td class="t">11:50</td><td class="t">14:44</td><td class="t">17:03</td><td class="t">18:24</td></tr>
+<tr data-lat="26.5570" data-lng="31.6948"><th scope="row"><a href="../mawaqit-salah-sohag/">سوهاج</a></th><td class="t">05:03</td><td class="t">06:33</td><td class="t">11:48</td><td class="t">14:43</td><td class="t">17:03</td><td class="t">18:23</td></tr>
+<tr data-lat="26.1642" data-lng="32.7267"><th scope="row"><a href="../mawaqit-salah-qena/">قنا</a></th><td class="t">04:59</td><td class="t">06:28</td><td class="t">11:44</td><td class="t">14:40</td><td class="t">16:59</td><td class="t">18:19</td></tr>
+<tr data-lat="25.6989" data-lng="32.6421"><th scope="row"><a href="../mawaqit-salah-luxor/">الأقصر</a></th><td class="t">04:58</td><td class="t">06:27</td><td class="t">11:44</td><td class="t">14:41</td><td class="t">17:01</td><td class="t">18:20</td></tr>
+<tr data-lat="24.0908" data-lng="32.8994"><th scope="row"><a href="../mawaqit-salah-aswan/">أسوان</a></th><td class="t">04:55</td><td class="t">06:23</td><td class="t">11:43</td><td class="t">14:43</td><td class="t">17:03</td><td class="t">18:21</td></tr>
+<tr data-lat="27.2574" data-lng="33.8129"><th scope="row"><a href="../mawaqit-salah-hurghada/">الغردقة (البحر الأحمر)</a></th><td class="t">04:56</td><td class="t">06:26</td><td class="t">11:39</td><td class="t">14:33</td><td class="t">16:53</td><td class="t">18:13</td></tr>
+<tr data-lat="25.4514" data-lng="30.5464"><th scope="row"><a href="../mawaqit-salah-kharga/">الخارجة (الوادي الجديد)</a></th><td class="t">05:07</td><td class="t">06:35</td><td class="t">11:52</td><td class="t">14:50</td><td class="t">17:09</td><td class="t">18:29</td></tr>
+<tr data-lat="31.3529" data-lng="27.2373"><th scope="row"><a href="../mawaqit-salah-matruh/">مرسى مطروح (مطروح)</a></th><td class="t">05:28</td><td class="t">07:02</td><td class="t">12:06</td><td class="t">14:51</td><td class="t">17:10</td><td class="t">18:34</td></tr>
+</tbody></table>
+</div>
+<p class="note">المواقيت دي محسوبة على إحداثيات كل مدينة بنفس الطريقة. اضغط على اسم المحافظة تشوف صفحتها.</p>
 
 <h2>ليه مواقيت القاهرة مش زي المحافظات التانية</h2>
 <p>المواقيت بتتحدد من موقعك على الأرض: خط الطول وخط العرض. القاهرة على خط طول 31.24 شرق وخط عرض 30.04 شمال، والفرق بينها وبين الإسكندرية أو أسوان بيوصل دقايق في الفجر والمغرب، وأكتر من كده شوية في العشاء. عشان كده التطبيق بيحسب المواقيت لكل حي ومركز بإحداثياته، مش بمواقيت محافظة واحدة.</p>
@@ -88,66 +132,9 @@
 <div class="copy">تذكير الصلاة، أذكارك وأذانك في مكان واحد</div></footer>
 <script src="../assets/pages.js"></script>
 
+<script src="../assets/prayer.js"></script>
 <script>
-(function(){
-  function pad2(n){n=Math.floor(n);return (n<10?'0':'')+n;}
-  function fixHour(a){return ((a%24)+24)%24;}
-  var D2R=Math.PI/180,R2D=180/Math.PI;
-  function sn(d){return Math.sin(d*D2R)} function cs(d){return Math.cos(d*D2R)} function tn(d){return Math.tan(d*D2R)}
-  function asn(x){return R2D*Math.asin(x)} function acs(x){return R2D*Math.acos(x)}
-  function at2(y,x){return R2D*Math.atan2(y,x)} function act(x){return R2D*Math.atan(1/x)}
-  function fa(a){return ((a%360)+360)%360}
-  function julian(y,m,d){ if(m<=2){y-=1;m+=12;} var A=Math.floor(y/100),B=2-A+Math.floor(A/4);
-    return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5; }
-  function sunPos(jd){ var D=jd-2451545.0;
-    var g=fa(357.529+0.98560028*D), q=fa(280.459+0.98564736*D);
-    var L=fa(q+1.915*sn(g)+0.020*sn(2*g)), e=23.439-0.00000036*D;
-    var RA=fixHour(at2(cs(e)*sn(L),cs(L))/15);
-    return [asn(sn(e)*sn(L)), q/15-RA]; }
-  function times(y,m,d,lat,lng,tz){
-    var jd=julian(y,m,d)-lng/(15*24);
-    function midDay(t){return fixHour(12-sunPos(jd+t)[1])}
-    function angleTime(ang,t,ccw){ var dec=sunPos(jd+t)[0], noon=midDay(t);
-      var v=(1/15)*acs((-sn(ang)-sn(dec)*sn(lat))/(cs(dec)*cs(lat)));
-      return noon+(ccw?-v:v); }
-    function asrTime(t){ var dec=sunPos(jd+t)[0]; return angleTime(-act(1+tn(Math.abs(lat-dec))),t); }
-    function add(t){return fixHour(t-lng/15+tz)}
-    return {fajr:add(angleTime(19.5,5/24,true)),sunrise:add(angleTime(0.833,6/24,true)),
-      dhuhr:add(midDay(12/24)),asr:add(asrTime(13/24)),maghrib:add(angleTime(0.833,18/24,false)),
-      isha:add(angleTime(17.5,18/24,false))};
-  }
-  function egyptOffsetHours(ms){
-    var d=new Date(ms), y=d.getUTCFullYear();
-    var apr=new Date(Date.UTC(y,3,30)); while(apr.getUTCDay()!==5){apr.setUTCDate(apr.getUTCDate()-1);}
-    var start=apr.getTime()-2*3600000;
-    var oct=new Date(Date.UTC(y,9,31)); while(oct.getUTCDay()!==4){oct.setUTCDate(oct.getUTCDate()-1);}
-    var end=oct.getTime()+24*3600000-3*3600000;
-    return (ms>=start&&ms<end)?3:2;
-  }
-  try{
-    var now=new Date(), off=egyptOffsetHours(now.getTime());
-    var local=new Date(now.getTime()+off*3600000);
-    var y=local.getUTCFullYear(), mo=local.getUTCMonth()+1, day=local.getUTCDate();
-    var r=times(y,mo,day,30.0444,31.2357,off);
-    var names={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
-    var order=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
-    function hhmm(h){var t=Math.round(h*60);return pad2(Math.floor(t/60)%24)+':'+pad2(t%60);}
-    var i,el;
-    for(i=0;i<order.length;i++){el=document.getElementById('v-'+order[i]); if(el) el.textContent=hhmm(r[order[i]]);}
-    var wk=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-    var mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-    var dl=document.getElementById('todayline');
-    if(dl) dl.textContent='مواقيت '+wk[local.getUTCDay()]+' '+day+' '+mn[mo-1]+' '+y+' بتوقيت القاهرة، محسوبة بطريقة الهيئة المصرية العامة للمساحة.';
-    var nowH=local.getUTCHours()+local.getUTCMinutes()/60, next=null;
-    for(i=0;i<order.length;i++){ if(r[order[i]]>nowH){ next=order[i]; break; } }
-    if(!next) next='fajr';
-    if(document.querySelector){ var row=document.querySelector('tr[data-p="'+next+'"]'); if(row) row.className='next'; }
-    var nl=document.getElementById('nextline');
-    if(nl){ var target=r[next]; if(next==='fajr'&&r.fajr<=nowH) target=r.fajr+24;
-      var mins=Math.round((target-nowH)*60);
-      nl.textContent='الصلاة القادمة: '+names[next]+' بعد '+Math.floor(mins/60)+' ساعة و'+(mins%60)+' دقيقة.'; }
-  }catch(e){}
-})();
+(function(){try{AzkarPrayer.init({lat:30.0444,lng:31.2357,place:'القاهرة',withSelect:true,autoLocate:true});}catch(e){}})();
 </script>
 
 

@@ -43,3 +43,14 @@ footer.site{border-top:1px solid var(--line);margin-top:40px}
 footer.site .inner{max-width:760px;margin:0 auto;padding:22px;display:flex;flex-wrap:wrap;gap:10px 18px;font-size:14px}
 footer.site a{color:var(--mint);text-decoration:none}
 footer.site .copy{max-width:760px;margin:0 auto;padding:0 22px 26px;font-size:12px;color:#4d7268}
+.citybar{margin:14px 0 18px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:#ffffff08}
+.citybar label{display:block;font-size:14px;color:var(--gold);margin-bottom:8px;font-weight:700}
+.cityrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.citybar select{flex:1 1 200px;min-width:0;font-family:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid #f1e3b066;background:#0b2a24;color:var(--ink)}
+.citybar button{flex:0 0 auto;font-family:inherit;font-size:16px;font-weight:700;padding:11px 16px;border-radius:12px;border:1px solid #f1e3b0aa;background:#ffffff14;color:#f7efd0;cursor:pointer}
+.citybar button:hover{background:#f1e3b02a}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 6px}
+table.govtable{font-size:13px;min-width:560px}
+table.govtable th,table.govtable td{padding:8px 6px}
+table.govtable th a{color:var(--gold);text-decoration:none}
+table.govtable tbody th{text-align:start;font-weight:700}
