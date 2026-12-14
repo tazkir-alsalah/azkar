@@ -1,12 +1,9 @@
 {
- "versionCode": 332,
- "versionName": "2.2.1",
+ "versionCode": 334,
+ "versionName": "2.2.3",
  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
  "size": 70022331,
- "sha256": "028fbc6f3cd909b68c9ec0d4737c2b6b9a5a911266797f24426566fc5fbf2ddc",
- "whatsnew": [
-  "العصفورة واقفة على حرف الجركن برجلين وبتنزل بمنقارها في الماية وتشرب",
-  "العصفورة بتظهر عشوائي في أي وقت في الجولة"
- ],
- "file": "azkar-2.2.1.apk"
+ "sha256": "9ee0f4d3bad566d72b7002b971989331676922fae52b588e60a8186c7a0c59ef",
+ "whatsnew": [],
+ "file": "azkar-2.2.3.apk"
 }
