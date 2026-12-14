@@ -1,9 +1,9 @@
 {
- "versionCode": 336,
- "versionName": "2.2.5",
+ "versionCode": 337,
+ "versionName": "2.2.6",
  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
- "size": 70091963,
- "sha256": "766fd813bd630d5b9cec7b8dbd342b5c91b473de745db3aff811eec39c38d368",
+ "size": 70075579,
+ "sha256": "5a9541c26b8e98d7416194dea24c2cfcb7d19ee68d5107222df6b7d0da7efd0e",
  "whatsnew": [],
- "file": "azkar-2.2.5.apk"
+ "file": "azkar-2.2.6.apk"
 }
