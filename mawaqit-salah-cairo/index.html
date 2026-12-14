@@ -39,16 +39,16 @@
 <p class="lead">مواقيت الصلاة بتتغيّر كل يوم بدقيقة أو دقيقتين، عشان كده الجدول تحت بيتحسب لحظة ما تفتح الصفحة. والتطبيق بيعمل نفس الحساب لحيّك بالظبط، ويأذّن عليه حتى لو الموبايل مقفول.</p>
 
 <h2>مواقيت الصلاة في القاهرة النهارده</h2>
-<p id="todayline">المواقيت بتوقيت القاهرة، محسوبة بطريقة الهيئة المصرية العامة للمساحة.</p>
+<p id="todayline">مواقيت الاثنين 14 ديسمبر 2026 بتوقيت القاهرة، محسوبة بطريقة الهيئة المصرية العامة للمساحة.</p>
 <table aria-label="مواقيت الصلاة في القاهرة اليوم">
 <thead><tr><th>الصلاة</th><th>الوقت</th></tr></thead>
 <tbody>
-<tr data-p="fajr"><td>الفجر</td><td class="t" id="v-fajr">-</td></tr>
-<tr data-p="sunrise"><td>الشروق</td><td class="t" id="v-sunrise">-</td></tr>
-<tr data-p="dhuhr"><td>الظهر</td><td class="t" id="v-dhuhr">-</td></tr>
-<tr data-p="asr"><td>العصر</td><td class="t" id="v-asr">-</td></tr>
-<tr data-p="maghrib"><td>المغرب</td><td class="t" id="v-maghrib">-</td></tr>
-<tr data-p="isha"><td>العشاء</td><td class="t" id="v-isha">-</td></tr>
+<tr data-p="fajr"><td>الفجر</td><td class="t" id="v-fajr">05:10</td></tr>
+<tr data-p="sunrise"><td>الشروق</td><td class="t" id="v-sunrise">06:43</td></tr>
+<tr data-p="dhuhr"><td>الظهر</td><td class="t" id="v-dhuhr">11:50</td></tr>
+<tr data-p="asr"><td>العصر</td><td class="t" id="v-asr">14:38</td></tr>
+<tr data-p="maghrib"><td>المغرب</td><td class="t" id="v-maghrib">16:57</td></tr>
+<tr data-p="isha"><td>العشاء</td><td class="t" id="v-isha">18:20</td></tr>
 </tbody></table>
 <p class="note" id="nextline"></p>
 <p class="note">الجدول بيتحسب في متصفحك لحظة ما تفتح الصفحة، فمش بيبقى قديم. الطريقة: الهيئة المصرية العامة للمساحة (الفجر 19.5 درجة، العشاء 17.5 درجة).</p>
@@ -90,51 +90,65 @@
 
 <script>
 (function(){
+  function pad2(n){n=Math.floor(n);return (n<10?'0':'')+n;}
+  function fixHour(a){return ((a%24)+24)%24;}
   var D2R=Math.PI/180,R2D=180/Math.PI;
   function sn(d){return Math.sin(d*D2R)} function cs(d){return Math.cos(d*D2R)} function tn(d){return Math.tan(d*D2R)}
   function asn(x){return R2D*Math.asin(x)} function acs(x){return R2D*Math.acos(x)}
   function at2(y,x){return R2D*Math.atan2(y,x)} function act(x){return R2D*Math.atan(1/x)}
-  function fa(a){return ((a%360)+360)%360} function fh(a){return ((a%24)+24)%24}
+  function fa(a){return ((a%360)+360)%360}
   function julian(y,m,d){ if(m<=2){y-=1;m+=12;} var A=Math.floor(y/100),B=2-A+Math.floor(A/4);
     return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5; }
   function sunPos(jd){ var D=jd-2451545.0;
     var g=fa(357.529+0.98560028*D), q=fa(280.459+0.98564736*D);
     var L=fa(q+1.915*sn(g)+0.020*sn(2*g)), e=23.439-0.00000036*D;
-    var RA=fh(at2(cs(e)*sn(L),cs(L))/15);
+    var RA=fixHour(at2(cs(e)*sn(L),cs(L))/15);
     return [asn(sn(e)*sn(L)), q/15-RA]; }
   function times(y,m,d,lat,lng,tz){
     var jd=julian(y,m,d)-lng/(15*24);
-    function midDay(t){return fh(12-sunPos(jd+t)[1])}
+    function midDay(t){return fixHour(12-sunPos(jd+t)[1])}
     function angleTime(ang,t,ccw){ var dec=sunPos(jd+t)[0], noon=midDay(t);
       var v=(1/15)*acs((-sn(ang)-sn(dec)*sn(lat))/(cs(dec)*cs(lat)));
       return noon+(ccw?-v:v); }
     function asrTime(t){ var dec=sunPos(jd+t)[0]; return angleTime(-act(1+tn(Math.abs(lat-dec))),t); }
-    var add=function(t){return fh(t-lng/15+tz)};
+    function add(t){return fixHour(t-lng/15+tz)}
     return {fajr:add(angleTime(19.5,5/24,true)),sunrise:add(angleTime(0.833,6/24,true)),
       dhuhr:add(midDay(12/24)),asr:add(asrTime(13/24)),maghrib:add(angleTime(0.833,18/24,false)),
       isha:add(angleTime(17.5,18/24,false))};
   }
-  function cairo(d){
-    var f=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    var o={}; f.formatToParts(d).forEach(function(p){o[p.type]=p.value});
-    var asUTC=Date.UTC(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute,+o.second);
-    return {y:+o.year,m:+o.month,d:+o.day,hour:(+o.hour)%24,min:+o.minute,tz:Math.round((asUTC-d.getTime())/60000)/60};
+  function egyptOffsetHours(ms){
+    var d=new Date(ms), y=d.getUTCFullYear();
+    var apr=new Date(Date.UTC(y,3,30)); while(apr.getUTCDay()!==5){apr.setUTCDate(apr.getUTCDate()-1);}
+    var start=apr.getTime()-2*3600000;
+    var oct=new Date(Date.UTC(y,9,31)); while(oct.getUTCDay()!==4){oct.setUTCDate(oct.getUTCDate()-1);}
+    var end=oct.getTime()+24*3600000-3*3600000;
+    return (ms>=start&&ms<end)?3:2;
   }
-  function hhmm(h){ var t=Math.round(h*60); return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
-  var now=new Date(), c=cairo(now), r=times(c.y,c.m,c.d,30.0444,31.2357,c.tz);
-  var names={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
-  var order=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
-  order.forEach(function(k){ var el=document.getElementById('v-'+k); if(el) el.textContent=hhmm(r[k]); });
-  var dl=document.getElementById('todayline');
-  if(dl){ try{ dl.textContent='مواقيت '+new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now)+' بتوقيت القاهرة، محسوبة بطريقة الهيئة المصرية العامة للمساحة.'; }catch(e){} }
-  var nowH=c.hour+c.min/60, next=null;
-  for(var i=0;i<order.length;i++){ if(r[order[i]]>nowH){ next=order[i]; break; } }
-  if(!next) next='fajr';
-  var row=document.querySelector('tr[data-p="'+next+'"]'); if(row) row.className='next';
-  var nl=document.getElementById('nextline');
-  if(nl){ var mins=Math.round(((next==='fajr'&&r.fajr<=nowH?r.fajr+24:r[next])-nowH)*60);
-    nl.textContent='الصلاة القادمة: '+names[next]+' بعد '+Math.floor(mins/60)+' ساعة و'+(mins%60)+' دقيقة.'; }
+  try{
+    var now=new Date(), off=egyptOffsetHours(now.getTime());
+    var local=new Date(now.getTime()+off*3600000);
+    var y=local.getUTCFullYear(), mo=local.getUTCMonth()+1, day=local.getUTCDate();
+    var r=times(y,mo,day,30.0444,31.2357,off);
+    var names={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
+    var order=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+    function hhmm(h){var t=Math.round(h*60);return pad2(Math.floor(t/60)%24)+':'+pad2(t%60);}
+    var i,el;
+    for(i=0;i<order.length;i++){el=document.getElementById('v-'+order[i]); if(el) el.textContent=hhmm(r[order[i]]);}
+    var wk=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    var mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var dl=document.getElementById('todayline');
+    if(dl) dl.textContent='مواقيت '+wk[local.getUTCDay()]+' '+day+' '+mn[mo-1]+' '+y+' بتوقيت القاهرة، محسوبة بطريقة الهيئة المصرية العامة للمساحة.';
+    var nowH=local.getUTCHours()+local.getUTCMinutes()/60, next=null;
+    for(i=0;i<order.length;i++){ if(r[order[i]]>nowH){ next=order[i]; break; } }
+    if(!next) next='fajr';
+    if(document.querySelector){ var row=document.querySelector('tr[data-p="'+next+'"]'); if(row) row.className='next'; }
+    var nl=document.getElementById('nextline');
+    if(nl){ var target=r[next]; if(next==='fajr'&&r.fajr<=nowH) target=r.fajr+24;
+      var mins=Math.round((target-nowH)*60);
+      nl.textContent='الصلاة القادمة: '+names[next]+' بعد '+Math.floor(mins/60)+' ساعة و'+(mins%60)+' دقيقة.'; }
+  }catch(e){}
 })();
 </script>
+
 
 </body></html>
