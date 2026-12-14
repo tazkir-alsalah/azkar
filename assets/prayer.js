@@ -67,26 +67,60 @@
   var names={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
   var wk=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   var mn=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  function render(lat,lng,place){
-    var now=new Date(), off=egyptOffsetHours(now.getTime());
-    var local=new Date(now.getTime()+off*3600000);
-    var y=local.getUTCFullYear(), mo=local.getUTCMonth()+1, day=local.getUTCDate();
-    var r=times(y,mo,day,lat,lng,off), i, el;
-    for(i=0;i<order.length;i++){el=document.getElementById('v-'+order[i]); if(el) el.textContent=hhmm(r[order[i]]);}
-    var pn=document.getElementById('placename'); if(pn&&place) pn.textContent=place;
-    var dl=document.getElementById('todayline');
-    if(dl) dl.textContent='مواقيت '+wk[local.getUTCDay()]+' '+day+' '+mn[mo-1]+' '+y+' لـ'+(place||'القاهرة')+' بتوقيت مصر، محسوبة بطريقة الهيئة المصرية العامة للمساحة.';
-    var nowH=local.getUTCHours()+local.getUTCMinutes()/60, next=null;
-    for(i=0;i<order.length;i++){ if(r[order[i]]>nowH){ next=order[i]; break; } }
+  var state={lat:30.0444,lng:31.2357,place:'القاهرة',day:'',next:'',r:null,off:2};
+  var timer=null;
+  function dayKey(local){return local.getUTCFullYear()+'-'+(local.getUTCMonth()+1)+'-'+local.getUTCDate()}
+  function nowLocal(){var ms=(new Date()).getTime(), off=egyptOffsetHours(ms); return {off:off,d:new Date(ms+off*3600000)};}
+  function roundMin(h){ return Math.round(h*60)/60; }
+  function secsToNext(r,local){
+    var nowH=local.getUTCHours()+local.getUTCMinutes()/60+local.getUTCSeconds()/3600, next=null, i, target;
+    var rr={};
+    for(i=0;i<order.length;i++){ rr[order[i]]=roundMin(r[order[i]]); }
+    for(i=0;i<order.length;i++){ if(rr[order[i]]>nowH){ next=order[i]; break; } }
     if(!next) next='fajr';
-    if(document.querySelector){ var rows=document.querySelectorAll('tr[data-p]'),k;
+    target=rr[next];
+    if(next==='fajr'&&rr.fajr<=nowH) target=rr.fajr+24;
+    var secs=Math.round((target-nowH)*3600);
+    if(secs<0) secs=0;
+    return {next:next,secs:secs};
+  }
+  function nextText(n){
+    var s=n.secs, h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+    return 'الصلاة القادمة في '+state.place+': '+names[n.next]+' بعد '+h+' ساعة و'+m+' دقيقة و'+sec+' ثانية.';
+  }
+  function paint(){
+    var nl=nowLocal(), local=nl.d, i, el;
+    var y=local.getUTCFullYear(), mo=local.getUTCMonth()+1, day=local.getUTCDate();
+    var r=times(y,mo,day,state.lat,state.lng,nl.off);
+    state.r=r; state.off=nl.off; state.day=dayKey(local);
+    for(i=0;i<order.length;i++){el=document.getElementById('v-'+order[i]); if(el) el.textContent=hhmm(r[order[i]]);}
+    var pn=document.getElementById('placename'); if(pn) pn.textContent=state.place;
+    var dl=document.getElementById('todayline');
+    if(dl) dl.textContent='مواقيت '+wk[local.getUTCDay()]+' '+day+' '+mn[mo-1]+' '+y+' لـ'+state.place+' بتوقيت مصر، محسوبة بطريقة الهيئة المصرية العامة للمساحة.';
+    var n=secsToNext(r,local); state.next=n.next;
+    if(document.querySelectorAll){ var rows=document.querySelectorAll('tr[data-p]'),k;
       for(k=0;k<rows.length;k++){ rows[k].className=''; }
-      var row=document.querySelector('tr[data-p="'+next+'"]'); if(row) row.className='next'; }
-    var nl=document.getElementById('nextline');
-    if(nl){ var target=r[next]; if(next==='fajr'&&r.fajr<=nowH) target=r.fajr+24;
-      var mins=Math.round((target-nowH)*60);
-      nl.textContent='الصلاة القادمة في '+(place||'القاهرة')+': '+names[next]+' بعد '+Math.floor(mins/60)+' ساعة و'+(mins%60)+' دقيقة.'; }
+      var row=document.querySelector('tr[data-p="'+n.next+'"]'); if(row) row.className='next'; }
+    var nlEl=document.getElementById('nextline'); if(nlEl) nlEl.textContent=nextText(n);
     return r;
+  }
+  function tick(){
+    try{
+      if(!state.r) return;
+      var nl=nowLocal();
+      if(dayKey(nl.d)!==state.day){ paint(); return; }
+      var n=secsToNext(state.r,nl.d);
+      if(n.next!==state.next){ paint(); return; }
+      var el=document.getElementById('nextline'); if(el) el.textContent=nextText(n);
+    }catch(e){}
+  }
+  function startTimer(){
+    if(timer) return;
+    try{ timer=setInterval(tick,1000); }catch(e){}
+  }
+  function render(lat,lng,place){
+    state.lat=lat; state.lng=lng; state.place=place;
+    paint();
   }
   function fillGovTable(){
     var tb=document.getElementById('govtable'); if(!tb) return;
@@ -110,6 +144,7 @@
     var lat=opts.lat||30.0444, lng=opts.lng||31.2357, place=opts.place||'القاهرة';
     render(lat,lng,place);
     fillGovTable();
+    startTimer();
     if(!opts.withSelect) return;
     var sel=document.getElementById('citysel'), st=document.getElementById('geostatus'), btn=document.getElementById('geobtn');
     if(sel){
@@ -153,5 +188,5 @@
       btn.onclick=locate;
     } else if(btn&&st){ st.textContent='المتصفح ده مش بيدعم تحديد الموقع، اختار محافظتك من القائمة.'; }
   }
-  root.AzkarPrayer={init:init,fillGovTable:fillGovTable,times:times,egyptOffsetHours:egyptOffsetHours,hhmm:hhmm,cities:cities,names:names,order:order};
+  root.AzkarPrayer={init:init,fillGovTable:fillGovTable,tick:tick,paint:paint,times:times,egyptOffsetHours:egyptOffsetHours,hhmm:hhmm,cities:cities,names:names,order:order};
 })(typeof window!=='undefined'?window:global);
