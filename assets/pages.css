@@ -54,3 +54,20 @@ table.govtable{font-size:13px;min-width:560px}
 table.govtable th,table.govtable td{padding:8px 6px}
 table.govtable th a{color:var(--gold);text-decoration:none}
 table.govtable tbody th{text-align:start;font-weight:700}
+.prayercard{border:1px solid #f1e3b040;border-radius:20px;padding:16px 16px 14px;background:linear-gradient(180deg,#0b2a24,#08201b);box-shadow:0 10px 30px #00000040;margin:16px 0 18px}
+.pchead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;border-bottom:1px solid #f1e3b026;padding-bottom:10px;margin-bottom:10px}
+.pcw{font-size:22px;font-weight:700;color:var(--gold)}
+.pcd{font-size:14px;color:var(--mint)}
+.pcsep{margin:0 6px;color:#5f8a7d}
+.pcwhen{font-size:12px;color:#5f8a7d;margin:0 0 10px}
+.pccal{background:#ffffff06;border:1px solid #f1e3b01f;border-radius:14px;padding:8px 8px 10px;margin:0 0 12px}
+.calhead{display:flex;justify-content:space-between;font-size:13px;color:var(--gold);font-weight:700;padding:0 4px 6px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.calgrid .cw{font-size:10px;color:#5f8a7d;text-align:center;padding-bottom:2px}
+.calgrid .cd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:32px;border-radius:8px;background:#ffffff05}
+.calgrid .cd b{font-size:12px;color:var(--ink);font-weight:700;line-height:1.1}
+.calgrid .cd i{font-size:9px;color:#5f8a7d;font-style:normal;line-height:1.1}
+.calgrid .cd.today{background:#f1e3b01f;border:1px solid #f1e3b066}
+.calgrid .cd.today b{color:var(--gold)}
+.calgrid .cd.today i{color:var(--gold)}
+.calgrid .cd.empty{background:none}

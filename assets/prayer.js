@@ -88,8 +88,70 @@
     var s=n.secs, h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
     return 'الصلاة القادمة في '+state.place+': '+names[n.next]+' بعد '+h+' ساعة و'+m+' دقيقة و'+sec+' ثانية.';
   }
+
+  var hijriMonths=['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+  var wkShort=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+  function hijriFromIntl(y,m,d){
+    try{
+      if(typeof Intl==='undefined'||!Intl.DateTimeFormat) return null;
+      var dt=new Date(Date.UTC(y,m-1,d,12,0,0));
+      var f=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'});
+      var str=f.format(dt), mm=str.match(/(\d+)\D+(\d+)\D+(\d+)/);
+      if(!mm) return null;
+      return {m:parseInt(mm[1],10),d:parseInt(mm[2],10),y:parseInt(mm[3],10)};
+    }catch(e){ return null; }
+  }
+  function gregorianToJD(y,m,d){
+    if(m<=2){y-=1;m+=12;}
+    var A=Math.floor(y/100), B=2-A+Math.floor(A/4);
+    return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5;
+  }
+  function hijriTabular(y,m,d){
+    var jd=Math.floor(gregorianToJD(y,m,d))+1;
+    var l=jd-1948440+10632;
+    var n=Math.floor((l-1)/10631); l=l-10631*n+354;
+    var j=(Math.floor((10985-l)/5316))*(Math.floor((50*l)/17719))+(Math.floor(l/5670))*(Math.floor((43*l)/15238));
+    l=l-(Math.floor((30-j)/15))*(Math.floor((17719*j)/50))-(Math.floor(j/16))*(Math.floor((15238*j)/43))+29;
+    var mo=Math.floor((24*l)/709), da=l-Math.floor((709*mo)/24), yr=30*n+j-30;
+    return {y:yr,m:mo,d:da};
+  }
+  function hijriFor(y,m,d){
+    var h=hijriFromIntl(y,m,d);
+    if(h&&h.y>1300&&h.y<1600&&h.m>=1&&h.m<=12) return h;
+    var t=hijriTabular(y,m,d);
+    if(t&&t.y>1300&&t.y<1600&&t.m>=1&&t.m<=12) return t;
+    return null;
+  }
+  function setTxt(id,v){var e=document.getElementById(id); if(e) e.textContent=v;}
+  function renderCal(local){
+    var box=document.getElementById('pccal'); if(!box) return;
+    var y=local.getUTCFullYear(), m=local.getUTCMonth()+1, today=local.getUTCDate();
+    var startDow=new Date(Date.UTC(y,m-1,1,12)).getUTCDay();
+    var dim=new Date(Date.UTC(y,m,0,12)).getUTCDate();
+    var hMid=hijriFor(y,m,15);
+    var html='<div class="calhead"><span>'+mn[m-1]+' '+y+'</span><span>'+(hMid?hijriMonths[hMid.m-1]+' '+hMid.y:'')+'</span></div><div class="calgrid">';
+    var i,d,h;
+    for(i=0;i<7;i++) html+='<span class="cw">'+wkShort[i]+'</span>';
+    for(i=0;i<startDow;i++) html+='<span class="cd empty"></span>';
+    for(d=1;d<=dim;d++){
+      h=hijriFor(y,m,d);
+      html+='<span class="cd'+(d===today?' today':'')+'"><b>'+d+'</b>'+(h?'<i>'+h.d+'</i>':'')+'</span>';
+    }
+    html+='</div>';
+    try{ box.innerHTML=html; }catch(e){}
+  }
+  function renderDates(local){
+    var y=local.getUTCFullYear(), mo=local.getUTCMonth()+1, day=local.getUTCDate();
+    setTxt('pc-weekday', wk[local.getUTCDay()]);
+    setTxt('pc-greg', day+' '+mn[mo-1]+' '+y);
+    var h=hijriFor(y,mo,day), el=document.getElementById('pc-hijri');
+    if(h){ setTxt('pc-hijri', h.d+' '+hijriMonths[h.m-1]+' '+h.y); if(el&&el.style) el.style.display=''; }
+    else if(el&&el.style){ el.style.display='none'; }
+    renderCal(local);
+  }
   function paint(){
     var nl=nowLocal(), local=nl.d, i, el;
+    try{ renderDates(local); }catch(e){}
     var y=local.getUTCFullYear(), mo=local.getUTCMonth()+1, day=local.getUTCDate();
     var r=times(y,mo,day,state.lat,state.lng,nl.off);
     state.r=r; state.off=nl.off; state.day=dayKey(local);
@@ -188,5 +250,5 @@
       btn.onclick=locate;
     } else if(btn&&st){ st.textContent='المتصفح ده مش بيدعم تحديد الموقع، اختار محافظتك من القائمة.'; }
   }
-  root.AzkarPrayer={init:init,fillGovTable:fillGovTable,tick:tick,paint:paint,times:times,egyptOffsetHours:egyptOffsetHours,hhmm:hhmm,cities:cities,names:names,order:order};
+  root.AzkarPrayer={hijriFor:hijriFor,hijriTabular:hijriTabular,init:init,fillGovTable:fillGovTable,tick:tick,paint:paint,times:times,egyptOffsetHours:egyptOffsetHours,hhmm:hhmm,cities:cities,names:names,order:order};
 })(typeof window!=='undefined'?window:global);
