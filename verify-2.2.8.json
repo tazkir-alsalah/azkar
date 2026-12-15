@@ -1,0 +1,33 @@
+{
+  "file": "/downloads/azkar-2.2.8.apk",
+  "size": 70042811,
+  "sha256": "dbc44b64554add960e47499583b3e8dee66e325a017b2f3323776f080c3442df",
+  "apksigner_verify": {
+    "pass": true,
+    "detail": [
+      "Signer #1 certificate DN: CN=Azkar2",
+      "Signer #1 certificate SHA-256 digest: 9361b4cb1bfef46d894be08cba1239f56a39514ea028550be891319201e1edcc"
+    ]
+  },
+  "zipalign_check": {
+    "pass": true
+  },
+  "manifest": {
+    "pass": true,
+    "detail": "package: name='com.tazkir.alsalah' versionCode='339' versionName='2.2.8' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'"
+  },
+  "sdk": "package: name='com.tazkir.alsalah' versionCode='339' versionName='2.2.8' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'\nsdkVersion:'23'\ntargetSdkVersion:'34'",
+  "assets_audio_count": 42,
+  "no_bundled_jeddah": true,
+  "has_dex": true,
+  "dex_count": 1,
+  "url_ghazali": true,
+  "url_samarqandi": true,
+  "url_base_audio": true,
+  "note": "Checks run by the build agent on the exact APK bytes. The repo's own gate.sh is not present in this environment, so this is an independent verification record, not the repo gate record.",
+  "download_paths_expected": {
+    "jd_ghazali": "audio/jd_ghazali.mp3",
+    "jd_samarqandi": "audio/jd_samarqandi.mp3",
+    "base": "https://tazkir-alsalah.github.io/azkar/audio/"
+  }
+}
