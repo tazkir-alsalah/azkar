@@ -63,12 +63,42 @@ background:radial-gradient(500px 400px at 80% 30%,#1c6a52,transparent 70%),linea
 .shotrow{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 10px;scrollbar-width:none}
 .shotrow::-webkit-scrollbar{display:none}
 .shotrow img{flex:0 0 auto;width:46vw;max-width:200px;height:auto;object-fit:contain;border-radius:16px;border:1px solid #f1e3b033;box-shadow:0 10px 24px #00000066;scroll-snap-align:start;background:#0b120e}
-@media (min-width:1040px){
-.content{--shotw:min(940px,calc(100vw - 80px))}
-.content .shots{max-width:none;width:var(--shotw);margin:0 calc((100% - var(--shotw))/2) 34px}
+@media (min-width:900px){
+body{align-items:stretch}
+.page{max-width:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:center;column-gap:64px;min-height:88vh;min-height:88dvh;padding-block:72px 60px;padding-inline:max(64px,calc((100vw - 1150px)/2));background:radial-gradient(780px 640px at 24% 36%,#1c6a52,transparent 70%),linear-gradient(180deg,#0b3a33,#08241f 60%,#051512)}
+.hero>div:not(.moon){grid-column:1;grid-row:1;align-self:end}
+#dlbtn{grid-column:1;grid-row:2;max-width:430px;margin:6px 0 0}
+.ver{grid-column:1;grid-row:3;max-width:430px;align-self:start;margin-top:14px}
+.moon{grid-column:2;grid-row:1 / span 3;position:relative;top:auto;right:auto;width:min(380px,29vw);justify-self:center;align-self:center}
+.ic{top:40px;left:48px;width:72px;height:72px;border-radius:20px}
+.brand{font-size:clamp(64px,7vw,100px)}
+.sub{font-size:clamp(20px,1.6vw,25px)}
+.hero>div p{font-size:20px;margin-bottom:34px}
+.btn{font-size:26px;padding:23px 26px}
+.content{max-width:none;padding-block:64px 72px;padding-inline:max(56px,calc((100vw - 1150px)/2));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 28px;align-items:stretch}
+.content section{max-width:none;margin:0}
+.content .shots{grid-column:1 / -1;width:auto;margin:0 0 6px}
 .content .shots h2{text-align:center}
-.shotrow{justify-content:center;overflow:visible;scroll-snap-type:none;padding:2px 0 12px}
+.shotrow{justify-content:center;gap:18px;overflow:visible;scroll-snap-type:none;padding:2px 0 12px}
 .shotrow img{flex:1 1 0;width:auto;height:auto;max-width:none;min-width:0}
+.content .sharebottom{grid-column:1 / -1}
+.content .sharebottom .share{justify-content:center;margin:10px 0 4px}
+.content .sharebottom .installhint{text-align:center;margin:16px 0 0}
+.content .desc{grid-column:1 / -1}
+.content .desc ul{columns:2;column-gap:36px}
+.content .desc li{break-inside:avoid}
+.content .faq{grid-column:1 / -1;columns:2;column-gap:36px}
+.content .faq h2{column-span:all}
+.content .faq q{break-after:avoid}
+.content .faq p{break-inside:avoid}
+.content .navlinks{grid-column:1 / -1}
+.content .navlinks ul{columns:2;column-gap:36px}
+.content .navlinks li{break-inside:avoid}
+.content h2{font-size:27px}
+.content p{font-size:17px}
+.content .foot{grid-column:1 / -1;margin:6px 0 0}
+.content .foot + .foot{margin:0}
 }
 .desc ul{margin:0;padding:0;list-style:none}
 .desc li{position:relative;padding-inline-start:24px;font-size:16px;line-height:1.9;color:#9fd0c0;margin:0 0 6px}
