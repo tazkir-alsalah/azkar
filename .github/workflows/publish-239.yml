@@ -9,11 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set -e
-          cat azkar-2.3.9.part0 azkar-2.3.9.part1 azkar-2.3.9.part2 > azkar.apk
+          cat $(ls azkar-2.3.9.part* | sort) > azkar.apk
           echo "55291ab2fc80b224179c64430136ce3f9e6d12a3337ccb4f6839a381b486a0e0  azkar.apk" | sha256sum -c -
           cp azkar.apk azkar-2.3.9.apk
           printf '%s\n' '{' ' "versionCode": 351,' ' "versionName": "2.3.9",' ' "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",' ' "size": 62686115,' ' "sha256": "55291ab2fc80b224179c64430136ce3f9e6d12a3337ccb4f6839a381b486a0e0",' ' "file": "azkar-2.3.9.apk",' ' "whatsnew": ["\u062a\u062d\u062f\u064a\u062b \u062c\u062f\u064a\u062f \u0644\u0644\u062a\u0637\u0628\u064a\u0642"]' '}' > version.json
-          rm -f azkar-2.3.9.part0 azkar-2.3.9.part1 azkar-2.3.9.part2 azkar-2.3.7.apk .github/workflows/publish-239.yml
+          rm -f azkar-2.3.9.part* azkar-2.3.7.apk .github/workflows/publish-239.yml
           git config user.name azkar-publish
           git config user.email azkar-publish@users.noreply.github.com
           git add -A
