@@ -66,17 +66,17 @@ background:radial-gradient(500px 400px at 80% 30%,#1c6a52,transparent 70%),linea
 @media (min-width:900px){
 body{align-items:stretch}
 .page{max-width:none}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:center;column-gap:64px;min-height:88vh;min-height:88dvh;padding-block:72px 60px;padding-inline:max(64px,calc((100vw - 1150px)/2));background:radial-gradient(780px 640px at 24% 36%,#1c6a52,transparent 70%),linear-gradient(180deg,#0b3a33,#08241f 60%,#051512)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:center;column-gap:64px;min-height:clamp(520px,84vh,700px);min-height:clamp(520px,84dvh,700px);padding-block:72px 60px;padding-inline:max(64px,calc((100vw - 1150px)/2));background:radial-gradient(780px 640px at 24% 36%,#1c6a52,transparent 70%),linear-gradient(180deg,#0b3a33,#08241f 60%,#051512)}
 .hero>div:not(.moon){grid-column:1;grid-row:1;align-self:end}
 #dlbtn{grid-column:1;grid-row:2;max-width:430px;margin:6px 0 0}
 .ver{grid-column:1;grid-row:3;max-width:430px;align-self:start;margin-top:14px}
-.moon{grid-column:2;grid-row:1 / span 3;position:relative;top:-6vh;right:auto;width:min(380px,29vw);justify-self:center;align-self:center}
+.moon{grid-column:2;grid-row:1 / span 3;position:relative;top:-40px;right:auto;width:min(380px,29vw);justify-self:center;align-self:center}
 .ic{top:40px;left:48px;width:72px;height:72px;border-radius:20px}
 .brand{font-size:clamp(64px,7vw,100px)}
 .sub{font-size:clamp(20px,1.6vw,25px)}
 .hero>div p{font-size:20px;margin-bottom:34px}
 .btn{font-size:26px;padding:23px 26px}
-.content{max-width:none;padding-block:64px 72px;padding-inline:max(56px,calc((100vw - 1150px)/2));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 28px;align-items:stretch}
+.content{max-width:none;padding-block:48px 64px;padding-inline:max(56px,calc((100vw - 1150px)/2));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 28px;align-items:stretch}
 .content section{max-width:none;margin:0}
 .content .shots{grid-column:1 / -1;width:auto;margin:0 0 6px}
 .content .shots h2{text-align:center}
