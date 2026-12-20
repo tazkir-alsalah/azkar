@@ -1,9 +1,9 @@
 {
- "versionCode": 354,
- "versionName": "2.3.12",
+ "versionCode": 355,
+ "versionName": "2.3.13",
  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
- "size": 62690313,
- "sha256": "23d69024e52b70d525ea52c975a85a49e68989a4cd5b14446fc1b12ef90e6222",
- "file": "azkar-2.3.12.apk",
+ "size": 62788716,
+ "sha256": "6b9358460b3a82594cba49a7c7afca0b0b5fbd89f040efc4220663cf929f8ac9",
+ "file": "azkar-2.3.13.apk",
  "whatsnew": ["صوت جديد: صل على محمد"]
 }
