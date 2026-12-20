@@ -1,9 +1,9 @@
 {
- "versionCode": 353,
- "versionName": "2.3.11",
+ "versionCode": 354,
+ "versionName": "2.3.12",
  "url": "https://tazkir-alsalah.github.io/azkar/azkar.apk",
- "size": 62632921,
- "sha256": "1ca25471efc7e6fd218a0bfbc9e8f8761ea0330890ece557266a14ae2ad8acff",
- "file": "azkar-2.3.11.apk",
- "whatsnew": ["مؤذن جديد: عبدالمجيد السريحي"]
+ "size": 62690313,
+ "sha256": "23d69024e52b70d525ea52c975a85a49e68989a4cd5b14446fc1b12ef90e6222",
+ "file": "azkar-2.3.12.apk",
+ "whatsnew": ["صوت جديد: صل على محمد"]
 }
