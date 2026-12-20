@@ -1,7 +1,0 @@
-<!doctype html><meta charset=utf-8><title>azkar 2.3.11</title><body style="font-family:sans-serif;padding:24px">
-<h2>تجميع azkar 2.3.11</h2>
-<p>اضغط الزر عشان تنزّل azkar.apk (بيتجمّع من الأجزاء).</p>
-<button id=b>نزّل azkar.apk</button><p id=s></p>
-<script>
-document.getElementById("b").onclick=async function(){var s=document.getElementById("s");s.textContent="بيحمّل...";var parts=[];for(var i=0;i<4;i++){var r=await fetch("apk-parts/v3/p"+i+"?cb="+Date.now());if(!r.ok){s.textContent="خطأ في الجزء "+i;return;}parts.push(await r.arrayBuffer());}var blob=new Blob(parts,{type:"application/vnd.android.package-archive"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="azkar.apk";document.body.appendChild(a);a.click();s.textContent="تم — الملف "+blob.size+" بايت. ارفعه على GitHub: Add file > Upload files.";};
-</script>
