@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tazkir-alsalah.github.io/azkar/sitemap.xml
+Sitemap: https://tazkir-alsalah.duckdns.org/sitemap.xml

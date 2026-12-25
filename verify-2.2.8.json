@@ -28,6 +28,6 @@
   "download_paths_expected": {
     "jd_ghazali": "audio/jd_ghazali.mp3",
     "jd_samarqandi": "audio/jd_samarqandi.mp3",
-    "base": "https://tazkir-alsalah.github.io/azkar/audio/"
+    "base": "https://tazkir-alsalah.duckdns.org/audio/"
   }
 }
