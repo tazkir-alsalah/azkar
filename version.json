@@ -1,10 +1,10 @@
 {
- "versionCode": 402,
- "versionName": "2.4.2",
+ "versionCode": 403,
+ "versionName": "2.4.3",
  "url": "https://tazkir-alsalah.duckdns.org/azkar.apk",
  "size": 62788590,
- "sha256": "c1639a9b1fb3e2bbe7942fc5ed06ff949006503bded41466d4ec5d7f37767e8e",
- "file": "azkar-2.4.2.apk",
+ "sha256": "38e03d3cac5a86ac454335cd743b32898c08ba018b65abcf5a974bf66d6da931",
+ "file": "azkar-2.4.3.apk",
  "whatsnew": [
   "إصلاحات وتحسينات"
  ]
