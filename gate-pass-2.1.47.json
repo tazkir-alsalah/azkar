@@ -1,0 +1,82 @@
+{
+  "apk": "azkar-2.1.47.apk",
+  "size": 67752861,
+  "md5": "c26ada9ed64b17d6bcfe68211880ccde",
+  "sha256": "5b55830ca19f7e55e93245f1dced8e7f0fdcfa9160e73b643387d81392325798",
+  "entries": 70,
+  "gate": "PASS",
+  "run_at": "2026-12-09T18:42:11+00:00",
+  "checks": [
+    {
+      "check": "1  zip integrity + 70 entries, 0 duplicate",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "2  no U+FFFD in text entries",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "3  signed with the release key",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "4  zip aligned (4 byte, page aligned)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "5  package is com.tazkir.alsalah",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6  every dex disassembles cleanly",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6b smali reassembly round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "7  register merge diff (ADVISORY)",
+      "result": "ADVISORY",
+      "detail": "diff-only, empty bootclasspath"
+    },
+    {
+      "check": "8  ASM Analyzer/BasicVerifier on every method",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "9  only named entries changed vs 2.1.20",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "10 decompiles clean + version consistent",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "11 apktool decode + rebuild round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "12 androguard parses apk, dex, manifest",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "13 veridex ART dex verification",
+      "result": "UNAVAILABLE veridex is an ART host tool and is not installed on this machine",
+      "detail": ""
+    }
+  ],
+  "entry_hashes": "entry-hashes.txt"
+}

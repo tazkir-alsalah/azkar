@@ -1,0 +1,92 @@
+{
+  "apk": "azkar-2.1.56.apk",
+  "size": 67752861,
+  "md5": "cc971dba38061e5686311450d504e58b",
+  "sha256": "6e0c56767d9915e8092fee7e25cb41e966567bc5c9283f7a9a9dd2ba730db91e",
+  "entries": 70,
+  "gate": "PASS",
+  "run_at": "2026-12-10T16:11:12+00:00",
+  "checks": [
+    {
+      "check": "1  zip integrity + 70 entries, 0 duplicate",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "2  no U+FFFD in text entries",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "3  signed with the release key",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "4  zip aligned (4 byte, page aligned)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "5  package is com.tazkir.alsalah",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6  every dex disassembles cleanly",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6b smali reassembly round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "7  register merge diff (ADVISORY)",
+      "result": "ADVISORY",
+      "detail": "diff-only, empty bootclasspath"
+    },
+    {
+      "check": "8  ASM Analyzer/BasicVerifier on every method",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "9  only named entries changed vs 2.1.20",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "10 decompiles clean + version consistent",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "11 apktool decode + rebuild round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "12 androguard parses apk, dex, manifest",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "13 veridex ART dex verification",
+      "result": "UNAVAILABLE veridex is an ART host tool and is not installed on this machine",
+      "detail": ""
+    },
+    {
+      "check": "15 notification resources + arsc/file integrity",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "16 launch purity (no disk/PackageManager/alarm before loadUrl)",
+      "result": "PASS",
+      "detail": ""
+    }
+  ],
+  "entry_hashes": "entry-hashes.txt"
+}

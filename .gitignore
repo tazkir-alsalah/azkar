@@ -1,0 +1,4 @@
+# internal notes: never commit or publish these
+FINDINGS.md
+FINDINGS*.md
+*.internal.md

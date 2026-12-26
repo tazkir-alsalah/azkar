@@ -1,0 +1,102 @@
+{
+  "apk": "azkar-2.1.71.apk",
+  "size": 67757027,
+  "md5": "e1076abff1117649258b27d98aa8cec1",
+  "sha256": "1960ba7fc1b6715987a74038870f305d10cf46081e7faa134badf99b3d8ced7a",
+  "entries": 71,
+  "gate": "PASS",
+  "run_at": "2026-12-10T21:03:22+00:00",
+  "checks": [
+    {
+      "check": "1  zip integrity + 71 entries, 0 duplicate",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "2  no U+FFFD in text entries",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "3  signed with the release key",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "4  zip aligned (4 byte, page aligned)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "5  package is com.tazkir.alsalah",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6  every dex disassembles cleanly",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "6b smali reassembly round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "7  register merge diff (ADVISORY)",
+      "result": "ADVISORY",
+      "detail": "diff-only, empty bootclasspath"
+    },
+    {
+      "check": "8  ASM Analyzer/BasicVerifier on every method",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "9  only named entries changed vs 2.1.20",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "10 decompiles clean + version consistent",
+      "result": "SKIP no version.json next to the apk",
+      "detail": ""
+    },
+    {
+      "check": "11 apktool decode + rebuild round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "12 androguard parses apk, dex, manifest",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "13 veridex ART dex verification",
+      "result": "UNAVAILABLE veridex is an ART host tool and is not installed on this machine",
+      "detail": ""
+    },
+    {
+      "check": "15 notification resources + arsc/file integrity",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "16 launch purity (no disk/PackageManager/alarm before loadUrl)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "17 register type flow (move-result type conflicts)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "18 RemoteViews layout classes",
+      "result": "PASS",
+      "detail": ""
+    }
+  ],
+  "entry_hashes": "entry-hashes.txt"
+}
