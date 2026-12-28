@@ -1,10 +1,10 @@
 {
- "versionCode": 602,
- "versionName": "2.6.2",
- "url": "https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/azkar-2.6.2.apk",
+ "versionCode": 603,
+ "versionName": "2.6.3",
+ "url": "https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/azkar-2.6.3.apk",
  "size": 62792686,
- "sha256": "5690e9c907aac7227c0f25a40372da2a5107b36a887f1cdadaaaecdef312101e",
- "file": "azkar-2.6.2.apk",
+ "sha256": "f059b4eeb45487f8cb58229f53e2e259a72db3a6b580afa1a541f3a014606d40",
+ "file": "azkar-2.6.3.apk",
  "whatsnew": [
   "إصلاحات وتحسينات"
  ]
