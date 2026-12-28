@@ -1,10 +1,10 @@
 {
- "versionCode": 507,
- "versionName": "2.5.7",
+ "versionCode": 513,
+ "versionName": "2.5.13",
  "url": "https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/azkar.apk",
- "size": 62788590,
- "sha256": "df7c915416376e2264f5f8e340d78b73e88b1aef726d6229334dea89ef24ef72",
- "file": "azkar-2.5.7.apk",
+ "size": 62792686,
+ "sha256": "4b21a4d0da89fd7dec0b8e51a34769046bad5f0b30497f3174ffd14804555633",
+ "file": "azkar-2.5.13.apk",
  "whatsnew": [
   "إصلاحات وتحسينات"
  ]
