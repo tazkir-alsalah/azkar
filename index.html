@@ -211,8 +211,8 @@ body{align-items:stretch}
       v.textContent='الإصدار '+o.versionName+' · أندرويد 6.0 فأحدث'+(size?' · '+(size/1000000).toFixed(2)+' ميجابايت':'');
       if(size)v.title=new Intl.NumberFormat('en-US').format(size)+' بايت';
     }
-    if(b&&o.file)b.setAttribute('href','https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/azkar-2.6.2.apk');
-    if(j){try{var d=JSON.parse(j.textContent);d.softwareVersion=o.versionName;if(size)d.fileSize=String(size)+' bytes';d.downloadUrl='https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/azkar-2.6.2.apk';j.textContent=JSON.stringify(d);}catch(e){}}
+    if(b&&o.file)b.setAttribute('href','https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/'+o.file);
+    if(j){try{var d=JSON.parse(j.textContent);d.softwareVersion=o.versionName;if(size)d.fileSize=String(size)+' bytes';d.downloadUrl='https://github.com/tazkir-alsalah/azkar/releases/download/assets-2026-12-27/'+o.file;j.textContent=JSON.stringify(d);}catch(e){}}
   }).catch(function(){});
 })();
 </script>
